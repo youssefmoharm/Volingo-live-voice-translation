@@ -144,6 +144,7 @@ export function VoiceMessage() {
               value={source}
               onChange={setSource}
               options={languageOptions}
+              grid
             />
           </fieldset>
           <div className="-my-2 flex justify-center">
@@ -166,6 +167,7 @@ export function VoiceMessage() {
               value={target}
               onChange={setTarget}
               options={languageOptions}
+              grid
             />
           </fieldset>
           <fieldset>
