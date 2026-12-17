@@ -49,6 +49,8 @@ export class Room {
   readonly history: Turn[] = [];
   /** Full transcript, kept only while both people consent to a summary. */
   transcript: TranscriptLine[] = [];
+  /** When both people first accepted (Date.now()), for a rejoining phone's call timer. */
+  liveSince: number | null = null;
 
   /** Both people agreed to a summary. */
   get summaryOn(): boolean {
@@ -114,6 +116,7 @@ export class RoomRegistry {
     // period and never gets here): the call's text is forgotten now.
     room.transcript = [];
     room.history.splice(0);
+    room.liveSince = null;
     for (const m of room.members) m.summaryConsent = null;
     if (room.members.length === 0) this.rooms.delete(room.id);
   }
