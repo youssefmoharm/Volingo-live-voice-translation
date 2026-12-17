@@ -13,6 +13,7 @@ import {
   type Participant,
 } from '@cyrkil/shared';
 import { useEffect, useState, type ReactNode } from 'react';
+import { clientId } from '../keys.ts';
 import { GlossaryEditor, loadGlossary, saveGlossary } from './GlossaryEditor.tsx';
 import {
   AudioLinesIcon,
@@ -617,6 +618,8 @@ export function Lobby(props: {
   const [language, setLanguage] = useState<Language>(initial.language ?? 'ar-EG');
   // The language of the person who sent the invite, once the server tells us.
   const [hostLanguage, setHostLanguage] = useState<Language | null>(null);
+  // The call already has two people (checked before asking for camera and mic).
+  const [roomFull, setRoomFull] = useState(false);
   const [gender, setGender] = useState<Gender>(initial.gender ?? 'male');
   const [formality, setFormality] = useState<Formality>(initial.formality ?? 'vous');
   const [mode, setMode] = useState<CallMode>(initial.mode ?? 'standard');
@@ -629,9 +632,12 @@ export function Lobby(props: {
   useEffect(() => {
     if (!room) return;
     let gone = false;
-    fetch(`/api/rooms/${encodeURIComponent(room)}`)
-      .then((r) => (r.ok ? (r.json() as Promise<{ language: Language | null }>) : null))
+    fetch(`/api/rooms/${encodeURIComponent(room)}?client=${encodeURIComponent(clientId())}`)
+      .then((r) =>
+        r.ok ? (r.json() as Promise<{ language: Language | null; full?: boolean }>) : null,
+      )
       .then((v) => {
+        if (!gone && v?.full) setRoomFull(true);
         const host = v?.language ? LanguageSchema.safeParse(v.language).data : undefined;
         if (gone || !host) return;
         setHostLanguage(host);
@@ -955,10 +961,15 @@ export function Lobby(props: {
                     {props.error}
                   </Callout>
                 )}
+                {roomFull && !props.error && (
+                  <Callout tone="danger" role="alert">
+                    This call already has two people. Ask for a new invite link.
+                  </Callout>
+                )}
                 <Button
                   variant="primary"
                   size="lg"
-                  disabled={busy || clash}
+                  disabled={busy || clash || roomFull}
                   onClick={submit}
                   className="w-full"
                 >

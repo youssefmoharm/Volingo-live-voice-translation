@@ -184,12 +184,17 @@ export function Segmented<T extends string>(props: {
   options: { value: T; label: ReactNode }[];
   onChange: (v: T) => void;
   label?: string;
+  /** Lay the options out in a 3-column grid (for long lists such as the six languages). */
+  grid?: boolean;
 }) {
   return (
     <div
       role="group"
       aria-label={props.label}
-      className="flex gap-1 rounded-xl border border-line bg-surface p-1"
+      className={cx(
+        'gap-1 rounded-xl border border-line bg-surface p-1',
+        props.grid ? 'grid grid-cols-3' : 'flex',
+      )}
     >
       {props.options.map((o) => {
         const active = o.value === props.value;

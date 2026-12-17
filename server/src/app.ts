@@ -134,12 +134,22 @@ export async function buildApp(options: FastifyServerOptions = {}, deps: AppDeps
 
   // The language of the person waiting in a room, so the invite screen can
   // pick a different one for the person joining. Nothing else is shared.
-  app.get<{ Params: { id: string } }>('/api/rooms/:id', async (req, reply) => {
-    if (!/^[a-zA-Z0-9_-]{4,64}$/.test(req.params.id))
-      return reply.code(400).send({ error: 'Invalid room id.' });
-    const host = rooms.get(req.params.id)?.members[0];
-    return { language: host?.participant.language ?? null };
-  });
+  app.get<{ Params: { id: string }; Querystring: { client?: string } }>(
+    '/api/rooms/:id',
+    async (req, reply) => {
+      if (!/^[a-zA-Z0-9_-]{4,64}$/.test(req.params.id))
+        return reply.code(400).send({ error: 'Invalid room id.' });
+      const room = rooms.get(req.params.id);
+      // The other person's language: a phone coming back must not be told its own.
+      const host = room?.members.find((m) => m.clientId !== req.query.client);
+      // Full for a newcomer, but not for a phone coming back to its own seat.
+      const full =
+        !!room &&
+        room.members.length >= MAX_MEMBERS &&
+        !room.members.some((m) => m.clientId === req.query.client);
+      return { language: host?.participant.language ?? null, full };
+    },
+  );
 
   // Latency report (timings only, no call content).
   app.get('/api/metrics', async () => ({ directions: latency.report(), samples: latency.all() }));
@@ -356,7 +366,12 @@ export async function buildApp(options: FastifyServerOptions = {}, deps: AppDeps
         room = r;
         warm(); // open provider connections before the first sentence
         const peer = r.other(me);
-        conn.send({ type: 'joined', roomId: r.id, peer: peer?.participant ?? null });
+        conn.send({
+          type: 'joined',
+          roomId: r.id,
+          peer: peer?.participant ?? null,
+          ...(existing && r.liveSince !== null ? { liveForMs: Date.now() - r.liveSince } : {}),
+        });
         if (peer) {
           peer.conn?.send({ type: 'peer-joined', peer: me.participant });
           // Both present for the first time: each hears the AI disclosure.
@@ -382,6 +397,7 @@ export async function buildApp(options: FastifyServerOptions = {}, deps: AppDeps
           return;
         case 'consent':
           me.consent = msg.accepted;
+          if (room.bothConsented() && room.liveSince === null) room.liveSince = Date.now();
           peer?.conn?.send({ type: 'peer-consent', accepted: msg.accepted });
           if (!msg.accepted) {
             peer?.conn?.send({ type: 'peer-left', reason: 'refused' });

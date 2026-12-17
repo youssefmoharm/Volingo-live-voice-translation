@@ -187,6 +187,38 @@ test('a third person cannot join a full room', async () => {
   c.ws.close();
 });
 
+test('GET /api/rooms/:id says a room is full, except to a phone coming back to its seat', async () => {
+  const { app } = await startRoom();
+  expect((await app.inject('/api/rooms/room1')).json()).toEqual({
+    language: 'ar-EG',
+    full: true,
+  });
+  // The host reloading its page is told the other person's language, not its own.
+  expect((await app.inject('/api/rooms/room1?client=client-a-123')).json()).toEqual({
+    language: 'en-US',
+    full: false,
+  });
+});
+
+test('a phone that rejoins a live call is told how long the call has run', async () => {
+  const { app, b } = await startRoom();
+  await new Promise((r) => setTimeout(r, 30));
+  b.ws.close();
+  const addr = app.server.address();
+  const port = typeof addr === 'object' && addr ? addr.port : 0;
+  const b2 = new Client(`ws://127.0.0.1:${port}/ws`);
+  await b2.open();
+  b2.send({
+    type: 'join',
+    roomId: 'room1',
+    clientId: 'client-b-123',
+    participant: { language: 'en-US', gender: 'female', formality: 'vous' },
+  });
+  const joined = await b2.next('joined');
+  expect(joined.liveForMs).toBeGreaterThanOrEqual(25);
+  b2.ws.close();
+});
+
 test('a second person with the same language is turned away, and can rejoin with another', async () => {
   const app = await buildApp({}, { config, synthesizer: new MockSynthesizer() });
   await app.listen({ port: 0, host: '127.0.0.1' });
@@ -200,7 +232,7 @@ test('a second person with the same language is turned away, and can rejoin with
     await app.close();
   };
   await Promise.all([a.open(), b.open()]);
-  expect((await app.inject('/api/rooms/clash1')).json()).toEqual({ language: null });
+  expect((await app.inject('/api/rooms/clash1')).json()).toEqual({ language: null, full: false });
   a.send({
     type: 'join',
     roomId: 'clash1',
@@ -209,7 +241,10 @@ test('a second person with the same language is turned away, and can rejoin with
   });
   await a.next('joined');
   // The invite screen can ask which language the host speaks.
-  expect((await app.inject('/api/rooms/clash1')).json()).toEqual({ language: 'ar-EG' });
+  expect((await app.inject('/api/rooms/clash1')).json()).toEqual({
+    language: 'ar-EG',
+    full: false,
+  });
   b.send({
     type: 'join',
     roomId: 'clash1',

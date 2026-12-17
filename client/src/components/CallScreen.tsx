@@ -252,12 +252,14 @@ function ControlButton(props: {
   listening?: boolean;
   children: React.ReactNode;
 }) {
+  // Circles shrink a little on narrow phones so six buttons (appointment and
+  // customer-service calls) still fit across a 360 px screen.
   const color = props.danger
-    ? 'w-16 bg-danger text-white hover:bg-danger-hover'
+    ? 'w-14 min-[400px]:w-16 bg-danger text-white hover:bg-danger-hover'
     : props.off
-      ? 'w-14 bg-fg text-canvas hover:bg-white'
+      ? 'w-12 min-[400px]:w-14 bg-fg text-canvas hover:bg-white'
       : cx(
-          'w-14 border bg-raised text-fg hover:bg-raised-hover',
+          'w-12 min-[400px]:w-14 border bg-raised text-fg hover:bg-raised-hover',
           props.listening ? 'listening-ring border-ok/60 text-ok-text' : 'border-line-strong',
         );
   return (
@@ -265,10 +267,10 @@ function ControlButton(props: {
       type="button"
       onClick={props.onClick}
       aria-label={props.ariaLabel ?? props.label}
-      className="group flex flex-col items-center gap-1.5 text-[11px] font-medium text-muted"
+      className="group flex max-w-[4.5rem] min-w-0 flex-1 flex-col items-center gap-1.5 text-center text-[11px] leading-tight font-medium text-muted"
     >
       <span
-        className={`grid h-14 ${color} place-items-center rounded-full transition-colors group-active:scale-95`}
+        className={`grid h-12 min-[400px]:h-14 ${color} shrink-0 place-items-center rounded-full transition-colors group-active:scale-95`}
       >
         {props.children}
       </span>
@@ -625,7 +627,7 @@ export function CallScreen({ session }: { session: CallSession }) {
               </button>
             </form>
           )}
-          <div className="flex items-start justify-center gap-3 sm:gap-4">
+          <div className="flex items-start justify-center gap-1 min-[400px]:gap-3 sm:gap-4">
             <ControlButton
               label={s.micOn ? 'Mute' : 'Unmute'}
               ariaLabel={s.micOn ? 'Mute microphone' : 'Unmute microphone'}

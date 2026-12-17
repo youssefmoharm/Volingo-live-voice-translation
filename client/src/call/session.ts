@@ -16,7 +16,7 @@ import {
 } from '@cyrkil/shared';
 import { ServerClock } from './clock.ts';
 import { AudioChunks, TranslationPlayer, type OriginalVoice } from './player.ts';
-import { ORIGINAL_VOICE_KEY } from '../keys.ts';
+import { ORIGINAL_VOICE_KEY, clientId } from '../keys.ts';
 import type { RecognizedUtterance, Recognizer } from './recognizer.ts';
 import { Signaling } from './signaling.ts';
 
@@ -82,16 +82,6 @@ export interface CallSummary {
 
 const MAX_CAPTIONS = 60;
 
-function clientId(): string {
-  // Per tab, survives reloads: lets a dropped phone take its seat back.
-  let id = sessionStorage.getItem('cyrkil-client-id');
-  if (!id) {
-    id = crypto.randomUUID();
-    sessionStorage.setItem('cyrkil-client-id', id);
-  }
-  return id;
-}
-
 /**
  * One call, from joining the room to hanging up: WebRTC media (path 1), and
  * speech recognition -> server translation -> translated playback (path 2).
@@ -110,6 +100,8 @@ export class CallSession {
   private pingTimer: number | null = null;
   private seq = 0;
   private liveMs = 0;
+  /** How long the call had already been live when this phone rejoined it. */
+  private resumeLiveMs = 0;
   private translations = 0;
   private lastPeerLanguage: Language | null = null;
   /** Streamed translations whose audio is still arriving, by utterance id. */
@@ -176,8 +168,11 @@ export class CallSession {
   private set(patch: Partial<CallState>): void {
     // Keep the live-time total right whenever the phase changes.
     if (patch.phase && patch.phase !== this.state.phase) {
-      if (patch.phase === 'live') patch.liveSince = Date.now();
-      else if (this.state.liveSince !== null) {
+      if (patch.phase === 'live') {
+        // Back in a call that was already running (after a reload): keep the timer going.
+        patch.liveSince = Date.now() - this.resumeLiveMs;
+        this.resumeLiveMs = 0;
+      } else if (this.state.liveSince !== null) {
         this.liveMs += Date.now() - this.state.liveSince;
         patch.liveSince = null;
       }
@@ -319,6 +314,7 @@ export class CallSession {
         this.clock.onPong(msg.clientTime, msg.serverTime);
         return;
       case 'joined':
+        this.resumeLiveMs = msg.liveForMs ?? 0;
         this.set({ peer: msg.peer });
         if (this.state.phase === 'connecting')
           this.set({ phase: msg.peer ? 'consent' : 'waiting' });
@@ -360,7 +356,7 @@ export class CallSession {
             interpreter: null,
             notice:
               msg.reason === 'left'
-                ? 'The other person left. You can wait for them to rejoin.'
+                ? 'The other person ended the call. Share the link below to call again.'
                 : 'The other person lost their connection.',
           });
         }

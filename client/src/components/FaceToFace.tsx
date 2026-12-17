@@ -102,6 +102,7 @@ function PersonPicker(props: {
         <FieldLabel as="p">Speaks</FieldLabel>
         <Segmented
           label={`${props.title}: language`}
+          grid
           value={props.value.language}
           onChange={(language) => props.onChange({ ...props.value, language })}
           options={LanguageSchema.options.map((l) => ({

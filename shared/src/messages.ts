@@ -167,7 +167,8 @@ export interface TranslationPayload {
 export type SummaryState = 'off' | 'asked-by-me' | 'asked-by-peer' | 'on' | 'declined';
 
 export type ServerMessage =
-  | { type: 'joined'; roomId: string; peer: Participant | null }
+  // liveForMs: on a rejoin, how long the call has been live (keeps the timer going).
+  | { type: 'joined'; roomId: string; peer: Participant | null; liveForMs?: number }
   | { type: 'room-full' }
   // The person already in the room speaks a language this one cannot be
   // translated to or from (the same language, or English <-> French).
