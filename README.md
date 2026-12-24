@@ -48,6 +48,7 @@ Egyptian Arabic ⇄ American English · Egyptian Arabic ⇄ French
 16. [Known limitations](#16-known-limitations)
 17. [Roadmap](#17-roadmap)
 18. [Deliverables](#18-deliverables)
+19. [My role](#19-my-role)
 
 ---
 
@@ -620,6 +621,12 @@ The full product vision (users, distribution, business model and expansion) is i
 - [x] Latency table, median and P90 per direction ([section 9](#9-performance-and-latency))
 - [x] What is complete, what is not, and where the translation goes wrong ([sections 10](#10-translation-quality) and [16](#16-known-limitations))
 - [ ] One-take demo video, 3+ minutes, real two-phone call on different networks, Arabic ⇄ English and Arabic ⇄ French
+
+---
+
+## 19. My role
+
+I built this on my own for the CYRKIL practical assignment: the server, the web client, the Android wrapper and the testing. I used an AI coding assistant (Claude) heavily, as the co-author tags in the commit history show.
 
 ---
 
