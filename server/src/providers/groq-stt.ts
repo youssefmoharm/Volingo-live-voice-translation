@@ -1,4 +1,4 @@
-import type { Language } from '@cyrkil/shared';
+import type { Language } from '@volingo/shared';
 // undici's own FormData: Node's global one is not recognised by the undici
 // fetch used in httpFetch and was sent as the text "[object FormData]" (HTTP 400).
 import { FormData } from 'undici';

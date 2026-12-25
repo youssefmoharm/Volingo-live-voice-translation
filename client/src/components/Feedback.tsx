@@ -1,4 +1,4 @@
-import { FEEDBACK_ISSUE_LABELS, FEEDBACK_ISSUES, type FeedbackIssue } from '@cyrkil/shared';
+import { FEEDBACK_ISSUE_LABELS, FEEDBACK_ISSUES, type FeedbackIssue } from '@volingo/shared';
 import { useState } from 'react';
 import type { CallSummary } from '../call/session.ts';
 import { CheckIcon, FileTextIcon, StarIcon } from './icons.tsx';

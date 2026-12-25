@@ -18,7 +18,7 @@ Your keys are typed into Render's dashboard only. They are never in the repo.
 3. If Render cannot see the repo (it is private), click
    **Configure GitHub App** / **Connect GitHub**, allow access to
    `cyrkil-live-voice-translation`, then go back to step 2.
-4. Blueprint name: `cyrkil`. Branch: `main`.
+4. Blueprint name: `volingo`. Branch: `main`.
 5. Render now lists the secret settings. Paste each value from your local
    `.env` file (open it with `notepad "C:\Users\DELL\OneDrive\Desktop\cyrkil live voice translation\cyrkil-live-voice-translation\.env"`):
    - `AZURE_SPEECH_KEY`

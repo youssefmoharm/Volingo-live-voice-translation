@@ -4,7 +4,7 @@ import {
   type Language,
   type Participant,
   type ServerMessage,
-} from '@cyrkil/shared';
+} from '@volingo/shared';
 
 export interface Sender {
   send(msg: ServerMessage): void;

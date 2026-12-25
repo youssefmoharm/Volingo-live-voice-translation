@@ -7,7 +7,7 @@ import {
   type Language,
   type Tone,
   type TranslationPayload,
-} from '@cyrkil/shared';
+} from '@volingo/shared';
 import type { SpeechSynthesizer, Translator } from '../providers/types.ts';
 import type { LatencyLog, LatencySample } from './metrics.ts';
 import { keyFacts } from './facts.ts';

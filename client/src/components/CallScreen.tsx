@@ -1,4 +1,4 @@
-import { CALL_CARD_TEXT, isArabic, LANGUAGE_LABELS } from '@cyrkil/shared';
+import { CALL_CARD_TEXT, isArabic, LANGUAGE_LABELS } from '@volingo/shared';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { CallSession, CallState } from '../call/session.ts';
 import { Captions } from './Captions.tsx';
@@ -92,7 +92,7 @@ const INVITE_STEPS = [
   'The call starts when you both accept',
 ] as const;
 
-const INVITE_TEXT = 'Join my translated video call on CYRKIL:';
+const INVITE_TEXT = 'Join my translated video call on VoLingo:';
 
 function ShareLink() {
   const [copied, setCopied] = useState<'yes' | 'failed' | null>(null);
@@ -110,7 +110,7 @@ function ShareLink() {
     setTimeout(() => setCopied(null), 2500);
   }
   async function share() {
-    await navigator.share({ title: 'CYRKIL call', text: INVITE_TEXT, url }).catch(() => undefined);
+    await navigator.share({ title: 'VoLingo call', text: INVITE_TEXT, url }).catch(() => undefined);
   }
   return (
     <section

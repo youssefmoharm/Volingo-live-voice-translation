@@ -1,4 +1,4 @@
-import type { ClientMessage, ServerMessage } from '@cyrkil/shared';
+import type { ClientMessage, ServerMessage } from '@volingo/shared';
 
 /**
  * WebSocket to the server that reconnects by itself (with back-off) when the

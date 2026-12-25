@@ -1,5 +1,5 @@
 import { appendFile, writeFile } from 'node:fs/promises';
-import { FEEDBACK_ISSUES, type Feedback, type FeedbackIssue } from '@cyrkil/shared';
+import { FEEDBACK_ISSUES, type Feedback, type FeedbackIssue } from '@volingo/shared';
 
 export interface StoredFeedback extends Feedback {
   at: string;

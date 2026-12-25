@@ -1,4 +1,4 @@
-import { LANGUAGE_LABELS, type Participant } from '@cyrkil/shared';
+import { LANGUAGE_LABELS, type Participant } from '@volingo/shared';
 import { lazy, Suspense, useState, type ReactNode } from 'react';
 import type { CallSession } from './call/session.ts';
 import { Lobby } from './components/Lobby.tsx';

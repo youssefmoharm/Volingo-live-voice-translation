@@ -1,6 +1,6 @@
 {
-  "name": "CYRKIL Live Voice Translation",
-  "short_name": "CYRKIL",
+  "name": "VoLingo Live Voice Translation",
+  "short_name": "VoLingo",
   "description": "Live video calls where each person speaks their own language and hears the other translated.",
   "start_url": "/",
   "display": "standalone",

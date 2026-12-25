@@ -9,7 +9,7 @@ import {
   type Gender,
   type Language,
   type ReviewWarning,
-} from '@cyrkil/shared';
+} from '@volingo/shared';
 import { useEffect, useRef, useState } from 'react';
 import type { Recognizer } from '../call/recognizer.ts';
 import { loadGlossary } from './GlossaryEditor.tsx';

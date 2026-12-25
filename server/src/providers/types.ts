@@ -1,4 +1,4 @@
-import type { Formality, Gender, GlossaryEntry, Language, Tone } from '@cyrkil/shared';
+import type { Formality, Gender, GlossaryEntry, Language, Tone } from '@volingo/shared';
 
 export interface TranslationRequest {
   text: string;

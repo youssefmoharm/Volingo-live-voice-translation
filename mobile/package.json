@@ -1,8 +1,8 @@
 {
-  "name": "cyrkil-mobile",
+  "name": "volingo-mobile",
   "version": "1.0.0",
   "private": true,
-  "description": "Android wrapper (Capacitor) that opens the hosted CYRKIL app with camera and microphone access.",
+  "description": "Android wrapper (Capacitor) that opens the hosted VoLingo app with camera and microphone access.",
   "scripts": {
     "configure": "node configure.mjs"
   },

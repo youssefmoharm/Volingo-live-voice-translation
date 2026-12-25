@@ -7,7 +7,7 @@
 // Needs GEMINI_API_KEY in .env. Prints no keys.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import type { Language } from '@cyrkil/shared';
+import type { Language } from '@volingo/shared';
 import { loadConfig } from '../src/config.ts';
 import { ASSIGNMENT_SENTENCES } from '../src/pipeline/assignment-sentences.ts';
 import { review } from '../src/pipeline/reviewer.ts';

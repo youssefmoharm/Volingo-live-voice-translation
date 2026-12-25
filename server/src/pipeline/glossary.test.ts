@@ -8,10 +8,10 @@ const mine = [
   { term: 'شركة النيل', translation: 'Nile Co.' },
   { term: 'Doudou', translation: 'دودو' },
 ];
-const theirs = [{ term: 'CYRKIL', translation: '' }];
+const theirs = [{ term: 'VoLingo', translation: '' }];
 
 test('picks only the entries that occur in the sentence, from both glossaries', () => {
-  expect(glossaryFor('أنا شغال في شركة  النيل مع cyrkil', mine, theirs)).toEqual([
+  expect(glossaryFor('أنا شغال في شركة  النيل مع volingo', mine, theirs)).toEqual([
     mine[1],
     theirs[0],
   ]);

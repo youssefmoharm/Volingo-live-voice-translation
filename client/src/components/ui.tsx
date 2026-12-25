@@ -1,4 +1,4 @@
-import { NOT_FOR_EMERGENCIES, type Language } from '@cyrkil/shared';
+import { NOT_FOR_EMERGENCIES, type Language } from '@volingo/shared';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { Flag } from './flags.tsx';
 import { AlertIcon, ArrowLeftIcon, CheckIcon, InfoIcon, ShieldIcon, SwapIcon } from './icons.tsx';
@@ -253,7 +253,7 @@ export const inputClass =
 
 // ── Brand and page chrome ───────────────────────────────────────────────
 
-/** The CYRKIL mark: a voice inside a circle of two halves, one per speaker. Same artwork as /favicon.svg. */
+/** The VoLingo mark: a voice inside a circle of two halves, one per speaker. Same artwork as /favicon.svg. */
 export function Logo({ size = 'md' }: { size?: 'md' | 'lg' }) {
   return (
     <svg
@@ -276,7 +276,7 @@ export function Wordmark() {
     <div className="flex items-center gap-2.5">
       <Logo />
       <div className="leading-tight">
-        <p className="text-[15px] font-semibold tracking-tight">CYRKIL</p>
+        <p className="text-[15px] font-semibold tracking-tight">VoLingo</p>
         <p className="text-xs text-subtle">Live voice translation</p>
       </div>
     </div>

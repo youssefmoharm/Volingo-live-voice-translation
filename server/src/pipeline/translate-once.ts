@@ -8,7 +8,7 @@ import {
   type KeyFact,
   type ReviewWarning,
   type Tone,
-} from '@cyrkil/shared';
+} from '@volingo/shared';
 import { z } from 'zod';
 import type { SpeechSynthesizer, Translator } from '../providers/types.ts';
 import { keyFacts } from './facts.ts';

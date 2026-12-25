@@ -6,7 +6,7 @@ import {
   type Gender,
   type Language,
   type ReviewWarning,
-} from '@cyrkil/shared';
+} from '@volingo/shared';
 import { useEffect, useRef, useState } from 'react';
 import { formatDuration } from './Feedback.tsx';
 import { DownloadIcon, InfoIcon, MicIcon, PaperclipIcon, StopIcon, SwapIcon } from './icons.tsx';

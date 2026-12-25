@@ -1,5 +1,5 @@
 import { httpFetch } from './http.ts';
-import type { Gender, Language, Tone } from '@cyrkil/shared';
+import type { Gender, Language, Tone } from '@volingo/shared';
 import type { SpeechSynthesizer } from './types.ts';
 
 // Neural voices per language and speaker gender, so the listener hears a
@@ -82,7 +82,7 @@ export class AzureSynthesizer implements SpeechSynthesizer {
           'Content-Type': 'application/ssml+xml',
           // Small, quick-to-start MP3 that every mobile browser can play.
           'X-Microsoft-OutputFormat': 'audio-24khz-48kbitrate-mono-mp3',
-          'User-Agent': 'cyrkil-prototype',
+          'User-Agent': 'volingo-prototype',
         },
         body: buildSsml(text, language, gender, tone),
       },
