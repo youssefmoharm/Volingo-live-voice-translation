@@ -1,7 +1,7 @@
 # Host the app on Render (permanent HTTPS link)
 
 This gives the app a fixed address like
-`https://cyrkil-live-voice-translation.onrender.com` that works when your PC
+`https://volingo-live-voice-translation.onrender.com` that works when your PC
 is off. Render reads `render.yaml` in this repo, builds the app, serves it over
 HTTPS (needed for the phone camera and microphone) and keeps the WebSocket at
 `/ws` open. Every push to `main` redeploys it automatically.
@@ -12,15 +12,15 @@ Your keys are typed into Render's dashboard only. They are never in the repo.
 
 1. Go to <https://dashboard.render.com/register> and sign up with **GitHub**.
 2. Open this link:
-   <https://render.com/deploy?repo=https://github.com/youssefmoharm/cyrkil-live-voice-translation>
+   <https://render.com/deploy?repo=https://github.com/youssefmoharm/Volingo-live-voice-translation>
    (or in the dashboard: **New +** > **Blueprint** > pick the
-   `cyrkil-live-voice-translation` repo).
+   `Volingo-live-voice-translation` repo).
 3. If Render cannot see the repo (it is private), click
    **Configure GitHub App** / **Connect GitHub**, allow access to
-   `cyrkil-live-voice-translation`, then go back to step 2.
+   `Volingo-live-voice-translation`, then go back to step 2.
 4. Blueprint name: `volingo`. Branch: `main`.
 5. Render now lists the secret settings. Paste each value from your local
-   `.env` file (open it with `notepad "C:\Users\DELL\OneDrive\Desktop\cyrkil live voice translation\cyrkil-live-voice-translation\.env"`):
+   `.env` file (open it with `notepad "C:\path\to\Volingo-live-voice-translation\.env"`):
    - `AZURE_SPEECH_KEY`
    - `AZURE_SPEECH_REGION`
    - `GROQ_API_KEY`
@@ -31,7 +31,7 @@ Your keys are typed into Render's dashboard only. They are never in the repo.
 6. Click **Deploy Blueprint** (or **Apply**). The first build takes 3 to 5
    minutes. Wait until the service shows **Live** in green.
 7. Open the service. The link at the top
-   (`https://cyrkil-live-voice-translation.onrender.com` or similar) is your
+   (`https://volingo-live-voice-translation.onrender.com` or similar) is your
    permanent link. Send that link to the testers.
 
 ## 2. Check that it works

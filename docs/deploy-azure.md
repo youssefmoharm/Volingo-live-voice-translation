@@ -33,16 +33,16 @@ the Azure account you already use for Speech, so no new card is needed.
 
 ## Part 2: Let GitHub deploy it (2 minutes, once)
 
-1. Open <https://github.com/youssefmoharm/cyrkil-live-voice-translation/settings/secrets/actions>.
+1. Open <https://github.com/youssefmoharm/Volingo-live-voice-translation/settings/secrets/actions>.
 2. **Secrets** tab > **New repository secret**: Name `AZURE_WEBAPP_PUBLISH_PROFILE`, Secret = open the downloaded publish profile in Notepad, select all, paste. **Add secret**.
 3. **Variables** tab > **New repository variable**: Name `AZURE_WEBAPP_NAME`, Value = the name from Part 1 step 2 (e.g. `volingo-live`). Add a second variable `APP_URL` = your `https://...` link from Part 1 step 7.
-4. Open <https://github.com/youssefmoharm/cyrkil-live-voice-translation/actions/workflows/azure-deploy.yml> > **Run workflow** > **Run workflow**. Wait for the green tick (about 3 minutes). From now on every push to `main` redeploys automatically.
+4. Open <https://github.com/youssefmoharm/Volingo-live-voice-translation/actions/workflows/azure-deploy.yml> > **Run workflow** > **Run workflow**. Wait for the green tick (about 3 minutes). From now on every push to `main` redeploys automatically.
 5. Check: `https://<your-link>/health` shows `{"status":"ok"}` and `https://<your-link>/api/config` shows `"mockAi":false`.
 
 ## Part 3: Build the APK (1 click)
 
-1. Open <https://github.com/youssefmoharm/cyrkil-live-voice-translation/actions/workflows/android-apk.yml> > **Run workflow**, paste your `https://...` link, **Run workflow**. It takes about 5 minutes.
-2. Open <https://github.com/youssefmoharm/cyrkil-live-voice-translation/releases>. The newest release has `VoLingo-Live-Translate.apk`.
+1. Open <https://github.com/youssefmoharm/Volingo-live-voice-translation/actions/workflows/android-apk.yml> > **Run workflow**, paste your `https://...` link, **Run workflow**. It takes about 5 minutes.
+2. Open <https://github.com/youssefmoharm/Volingo-live-voice-translation/releases>. The newest release has `VoLingo-Live-Translate.apk`.
 3. On each Android phone: download the APK, open it, allow **Install unknown apps** for the browser when asked, install, open, allow camera and microphone.
 
 iPhones cannot install APKs: they use the web link in Safari. The repo is private, so to hand the APK to the testers, download it and attach it to the submission email (or a Google Drive link) together with the web link.

@@ -14,8 +14,8 @@ Egyptian Arabic ⇄ American English · Egyptian Arabic ⇄ French
 ![WebRTC](https://img.shields.io/badge/WebRTC-P2P-333333?style=flat-square&logo=webrtc&logoColor=white)
 ![Latency](https://img.shields.io/badge/median%20latency-1.2%E2%80%931.5%20s-blueviolet?style=flat-square)
 
-[**Live app**](https://cyrkil-live-voice-translation-production-0bc335ed.up.railway.app/) ·
-[**Android APK**](https://github.com/youssefmoharm/cyrkil-live-voice-translation/releases/latest) ·
+[**Live app**](https://volingo-live-voice-translation-production-0bc335ed.up.railway.app/) ·
+[**Android APK**](https://github.com/youssefmoharm/Volingo-live-voice-translation/releases/latest) ·
 [Architecture](#3-architecture) ·
 [Quick start](#7-quick-start-windows-powershell) ·
 [Latency](#9-performance-and-latency) ·
@@ -291,8 +291,8 @@ If both people speak at once, both sentences are translated and each phone plays
 ### 1. Get the code and install
 
 ```powershell
-git clone https://github.com/youssefmoharm/cyrkil-live-voice-translation.git
-cd cyrkil-live-voice-translation
+git clone https://github.com/youssefmoharm/Volingo-live-voice-translation.git
+cd Volingo-live-voice-translation
 git checkout main
 git pull
 npm install
@@ -506,7 +506,7 @@ health: GET /health
 
 The APK in `mobile/` is a thin Capacitor wrapper that opens the hosted app with camera and microphone permissions, so the server must be online.
 
-- **Download:** [latest release](https://github.com/youssefmoharm/cyrkil-live-voice-translation/releases/latest) → `VoLingo-Live-Translate.apk`.
+- **Download:** [latest release](https://github.com/youssefmoharm/Volingo-live-voice-translation/releases/latest) → `VoLingo-Live-Translate.apk`.
 - **Build a new one:** GitHub → **Actions** → **Android APK** → **Run workflow**, and paste the hosted `https://` link. The workflow publishes the APK as a new release.
 
 --- 
@@ -544,7 +544,7 @@ All messages are JSON and validated with zod (`shared/src/messages.ts`).
 ## 14. Project structure
 
 ```text
-cyrkil-live-voice-translation/
+Volingo-live-voice-translation/
 ├── client/                    React + Vite mobile web app (PWA)
 │   ├── public/                Icons, manifest, images
 │   └── src/
