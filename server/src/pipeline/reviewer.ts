@@ -1,4 +1,4 @@
-import type { GlossaryEntry, Language, ReviewWarning } from '@cyrkil/shared';
+import type { GlossaryEntry, Language, ReviewWarning } from '@volingo/shared';
 import type { TranslationResult } from '../providers/types.ts';
 import { glossaryMisses } from './glossary.ts';
 import { missingNumbers } from './numbers.ts';

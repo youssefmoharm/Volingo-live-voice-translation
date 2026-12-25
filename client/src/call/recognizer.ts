@@ -1,4 +1,4 @@
-import type { Language } from '@cyrkil/shared';
+import type { Language } from '@volingo/shared';
 import * as sdk from 'microsoft-cognitiveservices-speech-sdk';
 
 export interface RecognizedUtterance {

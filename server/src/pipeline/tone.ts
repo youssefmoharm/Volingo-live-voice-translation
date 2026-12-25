@@ -1,4 +1,4 @@
-import { isArabic, type Language, type Tone } from '@cyrkil/shared';
+import { isArabic, type Language, type Tone } from '@volingo/shared';
 
 // Deterministic tone detection: no extra model call, so it adds no delay.
 // It looks at the speaker's words (and the translation's punctuation) and

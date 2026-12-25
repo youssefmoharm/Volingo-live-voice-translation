@@ -1,4 +1,4 @@
-import { isArabic, LANGUAGE_LABELS, type Language } from '@cyrkil/shared';
+import { isArabic, LANGUAGE_LABELS, type Language } from '@volingo/shared';
 import type { TranslationRequest } from './types.ts';
 
 const TARGET_STYLE: Record<Language, string> = {

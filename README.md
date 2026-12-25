@@ -1,6 +1,6 @@
 <div align="center">
 
-# CYRKIL · Live Voice Translation
+# VoLingo · Live Voice Translation
 
 **Real-time translated video calls between two phones.**
 Each person speaks their own language. The other person hears them translated, in a natural voice, in about 1.5 seconds.
@@ -24,7 +24,7 @@ Egyptian Arabic ⇄ American English · Egyptian Arabic ⇄ French
 </div>
 
 > [!IMPORTANT]
-> This is a working prototype built for the CYRKIL practical assignment (deadline **8 December 2026**). It is **not** intended for emergency, medical or legal calls, and it does not replace a professional interpreter.
+> This is a working prototype built as a practical assignment (deadline **8 December 2026**). It is **not** intended for emergency, medical or legal calls, and it does not replace a professional interpreter.
 
 ---
 
@@ -56,7 +56,7 @@ Egyptian Arabic ⇄ American English · Egyptian Arabic ⇄ French
 
 Live call translation is starting to appear in mainstream products, but **spoken Egyptian Arabic** is rarely supported. Real Egyptian speech is not Modern Standard Arabic: it is full of colloquial expressions, sayings, and English or French words mixed into the same sentence.
 
-CYRKIL Live Voice Translation is a video call for two phones in which:
+VoLingo Live Voice Translation is a video call for two phones in which:
 
 - each participant **chooses their own language** at the start of the call (Egyptian Arabic, English or French);
 - every sentence is **recognised, translated, checked and spoken** in the other person's language;
@@ -506,7 +506,7 @@ health: GET /health
 
 The APK in `mobile/` is a thin Capacitor wrapper that opens the hosted app with camera and microphone permissions, so the server must be online.
 
-- **Download:** [latest release](https://github.com/youssefmoharm/cyrkil-live-voice-translation/releases/latest) → `CYRKIL-Live-Translate.apk`.
+- **Download:** [latest release](https://github.com/youssefmoharm/cyrkil-live-voice-translation/releases/latest) → `VoLingo-Live-Translate.apk`.
 - **Build a new one:** GitHub → **Actions** → **Android APK** → **Run workflow**, and paste the hosted `https://` link. The workflow publishes the APK as a new release.
 
 --- 
@@ -626,14 +626,14 @@ The full product vision (users, distribution, business model and expansion) is i
 
 ## 19. My role
 
-I built this on my own for the CYRKIL practical assignment: the server, the web client, the Android wrapper and the testing. I used an AI coding assistant (Claude) heavily, as the co-author tags in the commit history show.
+I built this on my own as a practical assignment: the server, the web client, the Android wrapper and the testing. I used an AI coding assistant (Claude) heavily, as the co-author tags in the commit history show.
 
 ---
 
 <div align="center">
 
-**Youssef Moharram** · built for **CYRKIL** · December 2026
+**Youssef Moharram** · **VoLingo** · December 2026
 
-*CYRKIL — making multilingual conversation feel natural.*
+*VoLingo — making multilingual conversation feel natural.*
 
 </div>

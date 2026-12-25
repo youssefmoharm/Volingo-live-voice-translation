@@ -1,4 +1,4 @@
-import type { Language } from '@cyrkil/shared';
+import type { Language } from '@volingo/shared';
 
 // Latency samples for the report. Holds timings and language codes only,
 // never call content.

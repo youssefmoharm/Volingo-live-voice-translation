@@ -11,7 +11,7 @@ import {
   type GlossaryEntry,
   type Language,
   type Participant,
-} from '@cyrkil/shared';
+} from '@volingo/shared';
 import { useEffect, useState, type ReactNode } from 'react';
 import { clientId } from '../keys.ts';
 import { GlossaryEditor, loadGlossary, saveGlossary } from './GlossaryEditor.tsx';
@@ -46,7 +46,7 @@ import {
 
 const saved = (): Partial<Participant> => {
   try {
-    return JSON.parse(localStorage.getItem('cyrkil-settings') ?? '{}') as Partial<Participant>;
+    return JSON.parse(localStorage.getItem('volingo-settings') ?? '{}') as Partial<Participant>;
   } catch {
     return {};
   }
@@ -133,10 +133,10 @@ const MODES: { href: string | null; icon: ReactNode; title: string; detail: stri
   },
 ];
 
-/** The three ways to use CYRKIL, side by side. This page is the video call. */
+/** The three ways to use VoLingo, side by side. This page is the video call. */
 function ModeTiles() {
   return (
-    <nav aria-label="Ways to use CYRKIL" className="mt-6 grid grid-cols-3 gap-2 lg:mt-8 lg:gap-3">
+    <nav aria-label="Ways to use VoLingo" className="mt-6 grid grid-cols-3 gap-2 lg:mt-8 lg:gap-3">
       {MODES.map((m) => {
         const inner = (
           <>
@@ -383,10 +383,10 @@ function FaceToFacePreview() {
   );
 }
 
-/** The three ways to use CYRKIL, each with what it is for. */
+/** The three ways to use VoLingo, each with what it is for. */
 const WAYS = [
   {
-    photo: 'cyrkil-voice-translation',
+    photo: 'volingo-voice-translation',
     position: 'object-[50%_25%]',
     alt: 'A woman wearing headphones talks and gestures during an online video call.',
     title: 'Video calls',
@@ -404,7 +404,7 @@ const WAYS = [
     link: { href: '/?mode=face', label: 'Start face to face' },
   },
   {
-    photo: 'cyrkil-voice-messaging',
+    photo: 'volingo-voice-messaging',
     position: 'object-center',
     alt: 'A man in headphones and a winter hat speaks into his phone on a city street.',
     title: 'Voice messages',
@@ -480,7 +480,7 @@ function WaysToTalk() {
 const PRIVACY = [
   [
     'Your voice is not recorded',
-    'Speech is streamed to Azure for recognition and the translated voice. CYRKIL never saves the audio.',
+    'Speech is streamed to Azure for recognition and the translated voice. VoLingo never saves the audio.',
   ],
   [
     'Video is not stored',
@@ -668,7 +668,7 @@ export function Lobby(props: {
     if (carryTone) p.carryTone = true;
     if (mode !== 'standard') p.mode = mode;
     if (mode === 'customer-service') p.role = role;
-    localStorage.setItem('cyrkil-settings', JSON.stringify(p));
+    localStorage.setItem('volingo-settings', JSON.stringify(p));
     if (glossary.length) p.glossary = glossary;
     setBusy(true);
     await props.onStart(p);
@@ -996,7 +996,7 @@ export function Lobby(props: {
             <div className="mt-10 flex flex-col gap-8 lg:col-start-1 lg:row-start-2 lg:mt-12">
               <section aria-labelledby="how-title">
                 <Photo
-                  name="cyrkil-business-meeting"
+                  name="volingo-business-meeting"
                   alt="Seen over someone's shoulder: a laptop showing a video call between two people."
                   height960={540}
                   sizes="(min-width: 1024px) 476px, (min-width: 448px) 408px, 100vw"

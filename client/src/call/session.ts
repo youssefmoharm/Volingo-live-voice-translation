@@ -13,7 +13,7 @@ import {
   type ServerMessage,
   type SummaryState,
   type TranslationPayload,
-} from '@cyrkil/shared';
+} from '@volingo/shared';
 import { ServerClock } from './clock.ts';
 import { AudioChunks, TranslationPlayer, type OriginalVoice } from './player.ts';
 import { ORIGINAL_VOICE_KEY, clientId } from '../keys.ts';

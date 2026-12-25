@@ -1,6 +1,6 @@
 import { httpFetch } from './http.ts';
 import { z } from 'zod';
-import type { Language } from '@cyrkil/shared';
+import type { Language } from '@volingo/shared';
 import {
   buildSummaryPrompt,
   buildSummaryTranscript,

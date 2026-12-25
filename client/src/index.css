@@ -122,25 +122,25 @@ label:has(> input[type='file']) {
         rgb(13 13 12 / 0.88) 45%,
         var(--color-canvas) 92%
       ),
-      var(--page-photo, url('/images/cyrkil-business-meeting-960.webp'));
+      var(--page-photo, url('/images/volingo-business-meeting-960.webp'));
     background-size: cover;
     background-position: center 30%;
   }
 }
 @utility photo-call {
-  --page-photo: url('/images/cyrkil-business-meeting-960.webp');
+  --page-photo: url('/images/volingo-business-meeting-960.webp');
 }
 @utility photo-home {
-  --page-photo: url('/images/cyrkil-languages.webp');
+  --page-photo: url('/images/volingo-languages.webp');
 }
 @utility photo-captions {
-  --page-photo: url('/images/cyrkil-live-captions.webp');
+  --page-photo: url('/images/volingo-live-captions.webp');
 }
 @utility photo-participants {
-  --page-photo: url('/images/cyrkil-participants.webp');
+  --page-photo: url('/images/volingo-participants.webp');
 }
 @utility photo-voice {
-  --page-photo: url('/images/cyrkil-voice-messaging-960.webp');
+  --page-photo: url('/images/volingo-voice-messaging-960.webp');
 }
 
 /* Three bars that move while a translation is playing. */

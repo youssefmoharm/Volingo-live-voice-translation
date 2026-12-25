@@ -1,4 +1,4 @@
-import { CALL_CARD_TEXT, isArabic } from '@cyrkil/shared';
+import { CALL_CARD_TEXT, isArabic } from '@volingo/shared';
 import type { CallSession, CallState } from '../call/session.ts';
 import { FileTextIcon } from './icons.tsx';
 import { Button, Callout, Spinner } from './ui.tsx';

@@ -1,4 +1,4 @@
-import type { Language } from '@cyrkil/shared';
+import type { Language } from '@volingo/shared';
 import { useEffect, useRef } from 'react';
 import type { Caption } from '../call/session.ts';
 import { AlertIcon, InfoIcon, VolumeIcon } from './icons.tsx';

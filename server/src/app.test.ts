@@ -1,4 +1,4 @@
-import type { ServerMessage } from '@cyrkil/shared';
+import type { ServerMessage } from '@volingo/shared';
 import { afterEach, expect, test } from 'vitest';
 import WebSocket from 'ws';
 import { buildApp } from './app.ts';

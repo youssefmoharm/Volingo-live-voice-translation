@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       app_url:
-        description: 'Hosted app link (https://...), e.g. https://cyrkil-xxxx.azurewebsites.net'
+        description: 'Hosted app link (https://...), e.g. https://volingo-xxxx.azurewebsites.net'
         required: true
   pull_request:
     paths: ['mobile/**', '.github/workflows/android-apk.yml']
@@ -43,7 +43,7 @@ jobs:
           perms='    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <uses-feature android:name="android.hardware.microphone" android:required="false" />'
           sed -i "s#</manifest>#${perms}\n</manifest>#" "$manifest"
           grep -n "permission\|uses-feature" "$manifest"
-      - name: Use the CYRKIL launcher icon
+      - name: Use the VoLingo launcher icon
         run: |
           res=android/app/src/main/res
           cp -r icons/mipmap-* "$res"/
@@ -55,12 +55,12 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk ../../CYRKIL-Live-Translate.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../../VoLingo-Live-Translate.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: CYRKIL-Live-Translate-apk
-          path: CYRKIL-Live-Translate.apk
+          name: VoLingo-Live-Translate-apk
+          path: VoLingo-Live-Translate.apk
 
       - name: Publish as a GitHub Release
         if: github.event_name == 'workflow_dispatch'
@@ -69,6 +69,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="apk-$(date -u +%Y%m%d-%H%M)"
-          gh release create "$tag" CYRKIL-Live-Translate.apk \
-            --title "CYRKIL Live Translate APK ($tag)" \
+          gh release create "$tag" VoLingo-Live-Translate.apk \
+            --title "VoLingo Live Translate APK ($tag)" \
             --notes "Android app for the live call. It opens ${APP_URL} with camera and microphone access, so the hosted server must be online. Install: download the APK on the phone, open it, allow installing from this source."

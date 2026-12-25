@@ -8,7 +8,7 @@ import {
   isSupportedDirection,
   LanguageSchema,
   type ServerMessage,
-} from '@cyrkil/shared';
+} from '@volingo/shared';
 import { fastify, type FastifyServerOptions } from 'fastify';
 import type { Config } from './config.ts';
 import { loadConfig } from './config.ts';

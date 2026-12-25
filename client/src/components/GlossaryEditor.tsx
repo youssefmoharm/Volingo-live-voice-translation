@@ -1,9 +1,9 @@
-import { MAX_GLOSSARY_ENTRIES, type GlossaryEntry } from '@cyrkil/shared';
+import { MAX_GLOSSARY_ENTRIES, type GlossaryEntry } from '@volingo/shared';
 import { useState } from 'react';
 import { ArrowRightIcon, CloseIcon, PlusIcon } from './icons.tsx';
 import { Button, cx, inputClass } from './ui.tsx';
 
-const KEY = 'cyrkil-glossary';
+const KEY = 'volingo-glossary';
 
 /** The personal glossary lives on this phone only (localStorage). */
 export function loadGlossary(): GlossaryEntry[] {

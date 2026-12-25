@@ -1,4 +1,4 @@
-import { type GlossaryEntry, isArabic, type Language } from '@cyrkil/shared';
+import { type GlossaryEntry, isArabic, type Language } from '@volingo/shared';
 
 /** Lower case, no spaces or punctuation, no Arabic diacritics or tatweel. */
 export const squashTerm = (s: string) =>

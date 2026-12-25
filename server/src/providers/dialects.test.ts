@@ -4,7 +4,7 @@ import {
   isArabic,
   isSupportedDirection,
   LanguageSchema,
-} from '@cyrkil/shared';
+} from '@volingo/shared';
 import { expect, test } from 'vitest';
 import { VOICES } from './azure.ts';
 

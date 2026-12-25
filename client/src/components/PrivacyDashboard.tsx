@@ -84,7 +84,7 @@ export function PrivacyDashboard() {
   const [tick, setTick] = useState(0);
   const [message, setMessage] = useState<{ tone: 'ok' | 'danger'; text: string } | null>(null);
   const [local, setLocal] = useState(() => ({
-    settings: localStorage.getItem('cyrkil-settings') !== null,
+    settings: localStorage.getItem('volingo-settings') !== null,
     glossary: loadGlossary().length,
   }));
 
@@ -106,7 +106,7 @@ export function PrivacyDashboard() {
 
   const refreshLocal = () =>
     setLocal({
-      settings: localStorage.getItem('cyrkil-settings') !== null,
+      settings: localStorage.getItem('volingo-settings') !== null,
       glossary: loadGlossary().length,
     });
 
@@ -129,9 +129,9 @@ export function PrivacyDashboard() {
     }
   }
 
-  /** Removes everything CYRKIL keeps in this browser. */
+  /** Removes everything VoLingo keeps in this browser. */
   function clearPhone() {
-    localStorage.removeItem('cyrkil-settings');
+    localStorage.removeItem('volingo-settings');
     localStorage.removeItem(LAST_ROOM_KEY);
     localStorage.removeItem(ORIGINAL_VOICE_KEY);
     saveGlossary([]);
@@ -139,7 +139,7 @@ export function PrivacyDashboard() {
     setRoom(null);
     setServer(null);
     setLoad('done');
-    setMessage({ tone: 'ok', text: 'Cleared. Nothing from CYRKIL is stored on this phone now.' });
+    setMessage({ tone: 'ok', text: 'Cleared. Nothing from VoLingo is stored on this phone now.' });
   }
 
   const s = server;
@@ -195,7 +195,7 @@ export function PrivacyDashboard() {
             <li className="p-3">
               <Callout tone="warn" role="status">
                 <span className="text-[13px]">
-                  Couldn't reach the server. The rows below show what CYRKIL does by default.
+                  Couldn't reach the server. The rows below show what VoLingo does by default.
                 </span>
               </Callout>
             </li>
@@ -203,7 +203,7 @@ export function PrivacyDashboard() {
           <Row
             title="Your voice (audio)"
             status="never"
-            detail="Streamed to Azure for speech recognition and voice, never recorded or saved by CYRKIL."
+            detail="Streamed to Azure for speech recognition and voice, never recorded or saved by VoLingo."
           />
           <Row
             title="Video"
@@ -274,7 +274,7 @@ export function PrivacyDashboard() {
                 ? {
                     label: 'Delete',
                     run: () => {
-                      localStorage.removeItem('cyrkil-settings');
+                      localStorage.removeItem('volingo-settings');
                       refreshLocal();
                     },
                   }

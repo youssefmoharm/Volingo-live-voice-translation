@@ -1,4 +1,4 @@
-import type { Language } from '@cyrkil/shared';
+import type { Language } from '@volingo/shared';
 
 // Every test sentence from the assignment PDF, with what the translation must
 // keep, a correct translation and, where the sentence carries a number or a

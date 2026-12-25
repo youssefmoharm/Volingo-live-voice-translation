@@ -8,8 +8,8 @@ if (!/^https:\/\/[^/]+/.test(url)) {
   process.exit(1);
 }
 const config = {
-  appId: 'com.cyrkil.livetranslate',
-  appName: 'CYRKIL Live Translate',
+  appId: 'com.volingo.livetranslate',
+  appName: 'VoLingo Live Translate',
   webDir: 'www',
   server: { url, cleartext: false },
   android: { allowMixedContent: false },

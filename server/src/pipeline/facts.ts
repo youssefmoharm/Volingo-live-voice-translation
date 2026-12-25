@@ -1,4 +1,4 @@
-import type { KeyFact } from '@cyrkil/shared';
+import type { KeyFact } from '@volingo/shared';
 import type { TranslationResult } from '../providers/types.ts';
 import { extractNumbers } from './numbers.ts';
 

@@ -148,7 +148,7 @@ export const AUTOMATIC_TRANSLATION_NOTE: Record<Language, string> = {
 };
 
 export const NOT_FOR_EMERGENCIES =
-  'CYRKIL is a test prototype. Do not use it for emergency calls. It does not replace a professional interpreter for medical, legal, financial or administrative matters.';
+  'VoLingo is a test prototype. Do not use it for emergency calls. It does not replace a professional interpreter for medical, legal, financial or administrative matters.';
 
 /** Spoken before a held translation in audio-only mode (the listener cannot see the warning). */
 export const HELD_SPOKEN_WARNING: Record<Language, string> = {
