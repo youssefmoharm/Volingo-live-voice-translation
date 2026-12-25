@@ -3,7 +3,7 @@
 Every addition is off by default or on its own screen. Start the app as usual (Windows PowerShell):
 
 ```powershell
-cd "C:\Users\DELL\OneDrive\Desktop\cyrkil live voice translation\cyrkil-live-voice-translation"
+cd "C:\path\to\Volingo-live-voice-translation"
 git checkout main; git pull; npm install; npm run build; npm start
 ```
 

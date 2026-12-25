@@ -4,8 +4,7 @@
 # when you create the Blueprint, so no key is ever stored in this repo.
 services:
   - type: web
-    # Kept from before the VoLingo rename: a new name here makes Render create a second service.
-    name: cyrkil-live-voice-translation
+    name: volingo-live-voice-translation
     runtime: node
     # free sleeps after 15 min without visitors (first visit then takes ~1 min).
     # Switch to starter in the dashboard to keep it awake for the live demo.

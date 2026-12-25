@@ -13,18 +13,3 @@ export function clientId(): string {
   }
   return id;
 }
-
-/**
- * The app was called CYRKIL before. Moves what that version saved on this phone to the VoLingo
- * keys, so settings and the personal glossary survive the rename.
- */
-export function migrateOldKeys(): void {
-  for (const name of ['settings', 'glossary', 'last-room', 'original-voice']) {
-    const old = localStorage.getItem(`cyrkil-${name}`);
-    if (old === null) continue;
-    if (localStorage.getItem(`volingo-${name}`) === null) {
-      localStorage.setItem(`volingo-${name}`, old);
-    }
-    localStorage.removeItem(`cyrkil-${name}`);
-  }
-}
