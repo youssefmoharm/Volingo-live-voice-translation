@@ -1,3 +1,5 @@
+import type { DailyBudgets } from './limits.ts';
+
 export interface Config {
   port: number;
   host: string;
@@ -27,9 +29,29 @@ export interface Config {
   feedbackFile: string | null;
   /** Phone number or link of a human interpreter service (appointment mode). */
   humanInterpreterContact: string | null;
+  /** Lets the owner read individual feedback entries; without it nobody can. */
+  adminToken: string | null;
+  /** Header in which this host reports the visitor's address; null = use the connection's. */
+  clientIpHeader: string | null;
+  /** Most that all visitors together can use per day. */
+  dailyBudgets: DailyBudgets;
 }
 
 const blank = (v: string | undefined) => (v && v.trim() ? v.trim() : null);
+
+function count(env: NodeJS.ProcessEnv, name: string, fallback: number): number {
+  const n = Number(blank(env[name]) ?? fallback);
+  if (!Number.isInteger(n) || n < 0) throw new Error(`Invalid ${name}: ${env[name]}`);
+  return n;
+}
+
+// Each host overwrites its own header, so a visitor cannot fake it there.
+function defaultClientIpHeader(env: NodeJS.ProcessEnv): string | null {
+  if (env.RAILWAY_ENVIRONMENT_NAME || env.RAILWAY_ENVIRONMENT) return 'x-real-ip';
+  if (env.RENDER) return 'cf-connecting-ip';
+  if (env.WEBSITE_SITE_NAME) return 'x-forwarded-for'; // Azure App Service
+  return null;
+}
 
 // All configuration comes from environment variables; nothing is hard-coded.
 // `||` (not `??`) so an empty `PORT=` from .env.example falls back to the default.
@@ -78,5 +100,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     clientDist: blank(env.CLIENT_DIST),
     feedbackFile: blank(env.FEEDBACK_FILE),
     humanInterpreterContact: blank(env.HUMAN_INTERPRETER_CONTACT),
+    adminToken: blank(env.ADMIN_TOKEN),
+    clientIpHeader: blank(env.CLIENT_IP_HEADER)?.toLowerCase() ?? defaultClientIpHeader(env),
+    dailyBudgets: {
+      translateChars: count(env, 'DAILY_TRANSLATE_CHARS', 400_000),
+      speechTokens: count(env, 'DAILY_SPEECH_TOKENS', 300),
+      voiceMb: count(env, 'DAILY_VOICE_MB', 100),
+    },
   };
 }

@@ -1,9 +1,14 @@
-import { appendFile, writeFile } from 'node:fs/promises';
+import { createHash, randomBytes } from 'node:crypto';
+import { appendFile, readFile, writeFile } from 'node:fs/promises';
 import { FEEDBACK_ISSUES, type Feedback, type FeedbackIssue } from '@volingo/shared';
 
 export interface StoredFeedback extends Feedback {
   at: string;
+  /** Hash of the key that only the sender's phone has; needed to delete the entry. */
+  keyHash: string;
 }
+
+const hash = (key: string) => createHash('sha256').update(key).digest('hex');
 
 const MAX_KEPT = 1000;
 
@@ -14,32 +19,48 @@ const MAX_KEPT = 1000;
 export class FeedbackLog {
   private readonly items: StoredFeedback[] = [];
   private readonly file: string | null;
+  /** File writes run one after another, so a delete never drops a new entry. */
+  private writes: Promise<unknown> = Promise.resolve();
 
-  constructor(file: string | null = null) {
+  private readonly onFileError: (err: unknown) => void;
+
+  /** When the file cannot be written, the entry still counts in memory. */
+  constructor(file: string | null = null, onFileError: (err: unknown) => void = () => undefined) {
     this.file = file;
+    this.onFileError = onFileError;
   }
 
-  async add(feedback: Feedback): Promise<StoredFeedback> {
-    const item = { ...feedback, at: new Date().toISOString() };
+  /** Stores the entry and returns the key its sender needs to delete it. */
+  async add(feedback: Feedback): Promise<string> {
+    const deleteKey = randomBytes(24).toString('base64url');
+    const item = { ...feedback, at: new Date().toISOString(), keyHash: hash(deleteKey) };
     this.items.push(item);
     if (this.items.length > MAX_KEPT) this.items.shift();
-    if (this.file) await appendFile(this.file, JSON.stringify(item) + '\n');
-    return item;
+    const file = this.file;
+    if (file)
+      await this.write(() => appendFile(file, JSON.stringify(item) + '\n')).catch(this.onFileError);
+    return deleteKey;
+  }
+
+  private write<T>(job: () => Promise<T>): Promise<T> {
+    const done = this.writes.then(job);
+    this.writes = done.catch(() => undefined);
+    return done;
   }
 
   countForRoom(roomId: string): number {
     return this.items.filter((f) => f.roomId === roomId).length;
   }
 
-  /** Deletes every feedback entry of one call, from memory and from the file. */
-  async removeRoom(roomId: string): Promise<number> {
-    const before = this.items.length;
-    const kept = this.items.filter((f) => f.roomId !== roomId);
-    this.items.splice(0, this.items.length, ...kept);
-    const removed = before - kept.length;
-    if (removed && this.file)
-      await writeFile(this.file, kept.map((f) => JSON.stringify(f) + '\n').join(''));
-    return removed;
+  /** Deletes the entry that this key was given for, from memory and from the file. */
+  async remove(deleteKey: string): Promise<number> {
+    const keyHash = hash(deleteKey);
+    const i = this.items.findIndex((f) => f.keyHash === keyHash);
+    if (i !== -1) this.items.splice(i, 1);
+    // The file can hold entries from before a restart, so it is searched too.
+    const file = this.file;
+    const inFile = file ? await this.write(() => removeLine(file, keyHash)) : false;
+    return i !== -1 || inFile ? 1 : 0;
   }
 
   all(): StoredFeedback[] {
@@ -65,4 +86,20 @@ export class FeedbackLog {
       issues,
     };
   }
+}
+
+/** Rewrites the file without the matching entry; every other line stays as it is. */
+async function removeLine(file: string, keyHash: string): Promise<boolean> {
+  let text: string;
+  try {
+    text = await readFile(file, 'utf8');
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return false;
+    throw err;
+  }
+  const lines = text.split('\n');
+  const kept = lines.filter((l) => !l.includes(`"keyHash":"${keyHash}"`));
+  if (kept.length === lines.length) return false;
+  await writeFile(file, kept.join('\n'));
+  return true;
 }

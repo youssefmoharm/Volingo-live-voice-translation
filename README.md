@@ -92,7 +92,7 @@ The voice follows the speaker's gender. French formality is configurable: the Eg
 | Audio management | Echo cancellation, ducking of the original voice, ordered non-overlapping playback, echo gating, **Skip to talk**. |
 | Consent first | Each person hears, in their own language, that the call is translated by AI, and can refuse (which ends the call). |
 | Latency metrics | `GET /api/metrics` gives median and P90 per direction and per stage, with no call content. |
-| Post-call feedback | 1 to 5 stars, issue tags and an optional comment, available at `GET /api/feedback`. |
+| Post-call feedback | 1 to 5 stars, issue tags and an optional comment. `GET /api/feedback` shows the totals; single entries need the owner's `ADMIN_TOKEN`. |
 
 ### Optional additions
 
@@ -373,6 +373,11 @@ All settings are environment variables read **by the server only**. Copy `.env.e
 | `MIN_ASR_CONFIDENCE` | | `0.45` | Below this, the speaker is asked to repeat |
 | `HUMAN_INTERPRETER_CONTACT` | | — | Number or link shown by the **Interpreter** button in medical / admin mode |
 | `FEEDBACK_FILE` | | — | File where feedback is appended as JSON Lines; empty keeps it in memory |
+| `ADMIN_TOKEN` | | — | Lets the owner read single feedback entries: `Authorization: Bearer <token>` on `GET /api/feedback`. Without it nobody can |
+| `DAILY_TRANSLATE_CHARS` | | `400000` | Characters all visitors together can translate per day. Each sentence also counts 40 for the prompt, plus a little for its context |
+| `DAILY_SPEECH_TOKENS` | | `300` | Speech recognition tokens handed out per day |
+| `DAILY_VOICE_MB` | | `100` | Megabytes of voice messages transcribed per day |
+| `CLIENT_IP_HEADER` | | by host | Header holding the visitor's address. Set by itself on Railway, Render and Azure; needed only behind another proxy |
 | `MOCK_AI` | | — | `1` forces mock mode even when keys are present |
 | `PORT` | | `3001` | HTTP port |
 
@@ -577,6 +582,8 @@ Volingo-live-voice-translation/
 - **Nothing kept by default.** No audio or text is stored after the call. The call summary needs both people's agreement and is held in memory only until hang-up.
 - **Content-free logs.** Metrics and feedback contain timings, ratings and counts, never what was said.
 - **Keys stay on the server.** API keys live only in environment variables. The browser receives a 10-minute Azure token and short-lived TURN credentials. `.env` is gitignored, and `.env.example` contains names only.
+- **Usage limits instead of accounts.** Anyone can try the demo, so every paid feature has a limit per visitor and a daily limit for everyone together (`server/src/limits.ts`). Over a limit, the app says when to come back. Counters are in memory: they assume one server process and restart with it.
+- **Feedback stays private.** Comments and room codes are readable only with `ADMIN_TOKEN`, and an entry can be deleted only with the key kept on the phone that sent it.
 - **Encrypted transport.** HTTPS and WSS; WebRTC media is encrypted with DTLS-SRTP.
 - **Voice cloning**, if ever added, will require the explicit, revocable consent of the voice's owner.
 
@@ -589,6 +596,7 @@ Volingo-live-voice-translation/
 - **Cascade latency.** Recognition, translation and voice run one after another, so the delay cannot reach the speak-while-listening feel of a single speech-to-speech model. Weak networks and free-tier queuing can push single sentences above 2 s.
 - **French latency not timed on phones.** Both French directions are implemented and pass the test sentences, but have no two-phone timing yet.
 - **Free tiers.** Groq, Gemini and Azure run on free tiers, which can rate-limit a long demo. The fallbacks are slower.
+- **Speech tokens.** A visitor's Azure token works for 10 minutes outside the app too, and Azure cannot restrict what it is used for. The limits cap how many are handed out, not what one can use. The hard stop is on the Azure side: the free F0 tier, or a budget alert on a paid one.
 - **Egyptian speech recognition.** Fast speech, street noise, strong accents and unknown names cause misheard words. A confident wrong transcript is translated as is.
 - **LLM variability.** The same sentence can get slightly different wording or a different sensitive-content flag between runs.
 - **iOS ducking.** iOS ignores volume changes, so the original voice is muted instead of lowered during a translation.

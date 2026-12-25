@@ -45,6 +45,8 @@ export class TranslationPipeline {
   private readonly now: () => number;
   // Keyed by utterance id: waiting for the listener to report playback start.
   private readonly pending = new Map<string, PendingPlayback>();
+  // Voice of the app's own sentences, which never change.
+  private readonly phrases = new Map<string, Buffer>();
 
   constructor(deps: PipelineDeps) {
     this.deps = deps;
@@ -61,7 +63,7 @@ export class TranslationPipeline {
     const audio =
       member.participant.access === 'text-only'
         ? null
-        : await this.safeSynthesize(text, language, gender === 'male' ? 'female' : 'male');
+        : await this.fixedPhrase(text, language, gender === 'male' ? 'female' : 'male');
     member.conn?.send({ type: 'disclosure', text, audio: toBase64(audio) });
   }
 
@@ -113,7 +115,7 @@ export class TranslationPipeline {
       const audio =
         speaker.participant.access === 'text-only'
           ? null
-          : await this.safeSynthesize(text, source, 'female');
+          : await this.fixedPhrase(text, source, 'female');
       return () =>
         speaker.conn?.send({ type: 'please-repeat', id: msg.id, text, audio: toBase64(audio) });
     }
@@ -314,6 +316,16 @@ export class TranslationPipeline {
       this.deps.log({ event: 'tts-stream-broken', id, error: String(err) }, 'streamed TTS cut');
     }
     send('', true);
+  }
+
+  /** Pays for each of the app's own sentences once, not at every join. */
+  private async fixedPhrase(text: string, language: Language, gender: 'male' | 'female') {
+    const key = `${language}|${gender}|${text}`;
+    const known = this.phrases.get(key);
+    if (known) return known;
+    const audio = await this.safeSynthesize(text, language, gender);
+    if (audio) this.phrases.set(key, audio);
+    return audio;
   }
 
   private async safeSynthesize(

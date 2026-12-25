@@ -37,10 +37,15 @@ function assert(cond: unknown, why: string): asserts cond {
 
 const rid = (p = 'smoke') => `${p}-${Math.random().toString(36).slice(2, 10)}`;
 
-async function http(method: string, path: string, body?: unknown) {
+async function http(
+  method: string,
+  path: string,
+  body?: unknown,
+  extra: Record<string, string> = {},
+) {
   const res = await fetch(BASE + path, {
     method,
-    headers: body === undefined ? {} : { 'content-type': 'application/json' },
+    headers: { ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...extra },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const text = await res.text();
@@ -478,7 +483,12 @@ async function main() {
     assert(pv.json.feedbackEntries === 1 && pv.json.callOpen === false, pv.text);
     const all = await http('GET', '/api/feedback');
     assert(all.json.summary, 'no feedback summary');
-    const del = await http('DELETE', `/api/feedback?room=${room}`);
+    assert(!('responses' in all.json), 'feedback entries are public');
+    const noKey = await http('DELETE', `/api/feedback?room=${room}`);
+    assert(noKey.status === 401, `delete without the key got ${noKey.status}`);
+    const del = await http('DELETE', '/api/feedback', undefined, {
+      'x-feedback-key': String(ok.json.deleteKey),
+    });
     assert(del.json.removed === 1, del.text);
     const pv2 = await http('GET', `/api/privacy?room=${room}`);
     assert(pv2.json.feedbackEntries === 0, 'feedback still counted after delete');

@@ -11,6 +11,7 @@ import {
   type ReviewWarning,
 } from '@volingo/shared';
 import { useEffect, useRef, useState } from 'react';
+import { LimitError, throwIfLimited } from '../call/limit-error.ts';
 import type { Recognizer } from '../call/recognizer.ts';
 import { loadGlossary } from './GlossaryEditor.tsx';
 import {
@@ -371,6 +372,7 @@ export function FaceToFace() {
           context,
         }),
       });
+      await throwIfLimited(res);
       if (!res.ok) throw new Error(String(res.status));
       const out = (await res.json()) as {
         translation: string;
@@ -381,8 +383,11 @@ export function FaceToFace() {
       const held = out.warnings.length > 0;
       update(id, { ...out, status: held ? 'held' : 'done' });
       if (!held) player.play(out.audio);
-    } catch {
-      update(id, { status: 'failed', translation: 'Translation failed, please repeat.' });
+    } catch (err) {
+      update(id, {
+        status: 'failed',
+        translation: err instanceof LimitError ? err.message : 'Translation failed, please repeat.',
+      });
     }
   }
 
@@ -419,11 +424,15 @@ export function FaceToFace() {
       rec.current = r;
       setListening(side);
       await r.start();
-    } catch {
+    } catch (err) {
       rec.current = null;
       setListening(null);
       setSpeech(false);
-      setError('Speech recognition is not available here (mock mode?). Type instead.');
+      setError(
+        err instanceof LimitError
+          ? err.message
+          : 'Speech recognition is not available here (mock mode?). Type instead.',
+      );
     }
   }
 

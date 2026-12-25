@@ -839,14 +839,23 @@ test('privacy: GET /api/privacy shows counts only, DELETE /api/feedback removes 
     durationSec: 10,
     translations: 1,
   };
-  await app.inject({ method: 'POST', url: '/api/feedback', payload: fb });
+  const { deleteKey } = (
+    await app.inject({ method: 'POST', url: '/api/feedback', payload: fb })
+  ).json();
   await app.inject({ method: 'POST', url: '/api/feedback', payload: { ...fb, roomId: 'other1' } });
   expect(
     (await app.inject({ method: 'GET', url: '/api/privacy?room=custom1' })).json(),
   ).toMatchObject({
     feedbackEntries: 1,
   });
-  const del = await app.inject({ method: 'DELETE', url: '/api/feedback?room=custom1' });
+  // Knowing the room code is not enough.
+  const byRoom = await app.inject({ method: 'DELETE', url: '/api/feedback?room=custom1' });
+  expect(byRoom.statusCode).toBe(401);
+  const del = await app.inject({
+    method: 'DELETE',
+    url: '/api/feedback',
+    headers: { 'x-feedback-key': deleteKey },
+  });
   expect(del.json()).toEqual({ removed: 1 });
   const left = (await app.inject({ method: 'GET', url: '/api/feedback' })).json();
   expect(left.summary.responses).toBe(1); // the other call's feedback stays
@@ -861,4 +870,189 @@ test('privacy: GET /api/privacy shows counts only, DELETE /api/feedback removes 
     contextSentences: 0,
   });
   expect((await app.inject({ method: 'GET', url: '/api/privacy?room=bad!' })).statusCode).toBe(400);
+});
+
+test('feedback: anyone sees the totals, only the admin token shows the entries', async () => {
+  const entry = {
+    roomId: 'secretroom',
+    rating: 2,
+    issues: [],
+    comment: 'private words',
+    language: 'ar-EG',
+    peerLanguage: null,
+    durationSec: 5,
+    translations: 1,
+  };
+  const read = async (adminToken: string | null, authorization?: string) => {
+    const app = await buildApp({}, { config: { ...config, adminToken } });
+    await app.inject({ method: 'POST', url: '/api/feedback', payload: entry });
+    const res = await app.inject({
+      url: '/api/feedback',
+      headers: authorization ? { authorization } : {},
+    });
+    await app.close();
+    return res;
+  };
+  const open = await read('owner-token');
+  expect(open.json().summary.responses).toBe(1);
+  expect(open.body).not.toContain('private words');
+  expect(open.body).not.toContain('secretroom');
+  expect((await read('owner-token', 'Bearer guess')).statusCode).toBe(401);
+  // No token configured: nobody is the admin.
+  expect((await read(null, 'Bearer null')).statusCode).toBe(401);
+  expect((await read('owner-token', 'Bearer owner-token')).json().responses).toHaveLength(1);
+});
+
+const sentence = {
+  text: 'Hello',
+  source: 'en-US',
+  target: 'ar-EG',
+  speakerGender: 'male',
+  listenerGender: 'male',
+};
+const post = (visitor: string) =>
+  ({
+    method: 'POST',
+    url: '/api/translate',
+    payload: sentence,
+    headers: { 'x-real-ip': visitor },
+  }) as const;
+
+test('one visitor over the limit is refused before any paid call; others still work', async () => {
+  let paid = 0;
+  const translator: Translator = {
+    async translate() {
+      paid++;
+      return { translation: 'أهلا', names: [], sensitive: false };
+    },
+  };
+  const app = await buildApp(
+    {},
+    {
+      config: { ...config, clientIpHeader: 'x-real-ip' },
+      translator,
+      synthesizer: new MockSynthesizer(),
+      limits: { translate: { perMinute: 2, visitorPerDay: 1000, totalPerDay: 1000 } },
+    },
+  );
+  expect((await app.inject(post('1.1.1.1'))).statusCode).toBe(200);
+  expect((await app.inject(post('1.1.1.1'))).statusCode).toBe(200);
+  const refused = await app.inject(post('1.1.1.1'));
+  expect(refused.statusCode).toBe(429);
+  expect(Number(refused.headers['retry-after'])).toBeGreaterThan(0);
+  expect(paid).toBe(2);
+  expect((await app.inject(post('2.2.2.2'))).statusCode).toBe(200);
+  await app.close();
+});
+
+test('the shared daily budget stops everyone, whatever address they use', async () => {
+  const app = await buildApp(
+    {},
+    {
+      config: { ...config, clientIpHeader: 'x-real-ip' },
+      limits: { translate: { perMinute: 60, visitorPerDay: 1000, totalPerDay: 100 } },
+    },
+  );
+  expect((await app.inject(post('1.1.1.1'))).statusCode).toBe(200);
+  expect((await app.inject(post('2.2.2.2'))).statusCode).toBe(200);
+  const refused = await app.inject(post('3.3.3.3'));
+  expect(refused.statusCode).toBe(429);
+  expect(refused.json().error).toContain('tomorrow');
+  await app.close();
+});
+
+test('a made-up address header does not reset the limit on an unknown host', async () => {
+  const app = await buildApp(
+    {},
+    {
+      config,
+      limits: { translate: { perMinute: 1, visitorPerDay: 1000, totalPerDay: 1000 } },
+    },
+  );
+  expect((await app.inject(post('1.1.1.1'))).statusCode).toBe(200);
+  expect((await app.inject(post('2.2.2.2'))).statusCode).toBe(429);
+  await app.close();
+});
+
+test('speech tokens are refused over the limit, before asking Azure', async () => {
+  const app = await buildApp(
+    {},
+    {
+      config: { ...config, mockAi: false, azureSpeechKey: 'k', azureSpeechRegion: 'r' },
+      translator: { translate: async () => ({ translation: '', names: [], sensitive: false }) },
+      synthesizer: new MockSynthesizer(),
+      limits: { speechToken: { perMinute: 5, visitorPerDay: 5, totalPerDay: 0 } },
+    },
+  );
+  expect((await app.inject('/api/speech-token')).statusCode).toBe(429);
+  await app.close();
+});
+
+test('a call over the limit tells the speaker and translates nothing', async () => {
+  const seen: string[] = [];
+  const app = await buildApp(
+    {},
+    {
+      config,
+      translator: {
+        async translate(req) {
+          seen.push(req.text);
+          return { translation: 'ok', names: [], sensitive: false };
+        },
+      },
+      synthesizer: new MockSynthesizer(),
+      limits: { translate: { perMinute: 1, visitorPerDay: 1000, totalPerDay: 1000 } },
+    },
+  );
+  await app.listen({ port: 0, host: '127.0.0.1' });
+  const addr = app.server.address();
+  const port = typeof addr === 'object' && addr ? addr.port : 0;
+  const a = new Client(`ws://127.0.0.1:${port}/ws`);
+  const b = new Client(`ws://127.0.0.1:${port}/ws`);
+  close = async () => {
+    a.ws.close();
+    b.ws.close();
+    await app.close();
+  };
+  await Promise.all([a.open(), b.open()]);
+  for (const [c, clientId, language] of [
+    [a, 'client-a-123', 'ar-EG'],
+    [b, 'client-b-123', 'en-US'],
+  ] as const) {
+    c.send({
+      type: 'join',
+      roomId: 'limited1',
+      clientId,
+      participant: { language, gender: 'male', formality: 'vous' },
+    });
+    await c.next('joined');
+  }
+  a.send({ type: 'consent', accepted: true });
+  b.send({ type: 'consent', accepted: true });
+  await a.next('peer-consent');
+  await b.next('peer-consent');
+  say(a, 'l1', 'one');
+  await b.next('peer-translation');
+  say(a, 'l2', 'two');
+  expect((await a.next('error')).message).toContain('wait a minute');
+  expect(seen).toEqual(['one']);
+});
+
+test('the spoken disclosure is synthesized once per language and voice, not per call', async () => {
+  const { synth, texts } = recordingSynth();
+  const { a, b, port } = await startCustomRoom({ synthesizer: synth });
+  const before = texts.length;
+  a.send({ type: 'leave' });
+  await b.next('peer-left');
+  const c = new Client(`ws://127.0.0.1:${port}/ws`);
+  await c.open();
+  c.send({
+    type: 'join',
+    roomId: 'custom1',
+    clientId: 'client-c-123',
+    participant: { language: 'ar-EG', gender: 'male', formality: 'vous' },
+  });
+  expect((await c.next('disclosure')).audio).not.toBeNull();
+  expect(texts.length).toBe(before);
+  c.ws.close();
 });
