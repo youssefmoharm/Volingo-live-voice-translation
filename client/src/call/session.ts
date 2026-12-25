@@ -15,8 +15,9 @@ import {
   type TranslationPayload,
 } from '@volingo/shared';
 import { ServerClock } from './clock.ts';
+import { LimitError } from './limit-error.ts';
 import { AudioChunks, TranslationPlayer, type OriginalVoice } from './player.ts';
-import { ORIGINAL_VOICE_KEY, clientId } from '../keys.ts';
+import { ORIGINAL_VOICE_KEY, clientId, saveFeedbackKey } from '../keys.ts';
 import type { RecognizedUtterance, Recognizer } from './recognizer.ts';
 import { Signaling } from './signaling.ts';
 
@@ -284,6 +285,7 @@ export class CallSession {
   private async loadIceServers(): Promise<void> {
     try {
       const res = await fetch('/api/ice-servers');
+      if (!res.ok) throw new Error(String(res.status));
       this.iceServers = ((await res.json()) as { iceServers: RTCIceServer[] }).iceServers;
     } catch {
       this.iceServers = [{ urls: 'stun:stun.l.google.com:19302' }];
@@ -498,9 +500,12 @@ export class CallSession {
     try {
       await rec.start();
       this.set({ speechMode: 'azure' });
-    } catch {
+    } catch (err) {
       this.recognizer = null;
-      this.set({ speechMode: 'typing-only' });
+      this.set({
+        speechMode: 'typing-only',
+        ...(err instanceof LimitError ? { notice: err.message } : {}),
+      });
     }
   }
 
@@ -656,6 +661,8 @@ export class CallSession {
       body: JSON.stringify(body),
     });
     if (!res.ok) throw new Error(`Feedback failed: ${res.status}`);
+    const { deleteKey } = (await res.json()) as { deleteKey: string };
+    saveFeedbackKey(this.roomId, deleteKey);
   }
 
   /** The call's mode: a mode chosen by either person applies to both. */

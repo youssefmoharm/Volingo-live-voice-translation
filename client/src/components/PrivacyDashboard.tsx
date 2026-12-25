@@ -13,7 +13,7 @@ interface ServerView {
   feedbackOnDisk: boolean;
 }
 
-import { LAST_ROOM_KEY, ORIGINAL_VOICE_KEY } from '../keys.ts';
+import { forgetFeedbackKey, LAST_ROOM_KEY, loadFeedbackKey, ORIGINAL_VOICE_KEY } from '../keys.ts';
 export { LAST_ROOM_KEY };
 
 type Status = 'never' | 'none' | 'deleted' | 'memory' | 'kept';
@@ -111,16 +111,18 @@ export function PrivacyDashboard() {
     });
 
   async function deleteFeedback() {
-    if (!room) return;
+    if (!feedbackKey) return;
     try {
-      const res = await fetch(`/api/feedback?room=${encodeURIComponent(room)}`, {
+      const res = await fetch('/api/feedback', {
         method: 'DELETE',
+        headers: { 'x-feedback-key': feedbackKey },
       });
       if (!res.ok) throw new Error(String(res.status));
       const { removed } = (await res.json()) as { removed: number };
+      forgetFeedbackKey();
       setMessage({
         tone: 'ok',
-        text: `Deleted ${removed} feedback entr${removed === 1 ? 'y' : 'ies'} for this call.`,
+        text: removed ? 'Deleted your feedback for this call.' : 'Your feedback was already gone.',
       });
       setLoad('loading');
       setTick((t) => t + 1);
@@ -134,6 +136,7 @@ export function PrivacyDashboard() {
     localStorage.removeItem('volingo-settings');
     localStorage.removeItem(LAST_ROOM_KEY);
     localStorage.removeItem(ORIGINAL_VOICE_KEY);
+    forgetFeedbackKey();
     saveGlossary([]);
     refreshLocal();
     setRoom(null);
@@ -143,6 +146,8 @@ export function PrivacyDashboard() {
   }
 
   const s = server;
+  // Only the phone that sent feedback holds the key to delete it.
+  const feedbackKey = loadFeedbackKey(room);
   return (
     <main className="bg-app photo-participants min-h-dvh">
       <div className="pt-safe pb-safe mx-auto flex min-h-dvh w-full max-w-md flex-col gap-6 px-5 pb-8 md:max-w-xl">
@@ -231,15 +236,17 @@ export function PrivacyDashboard() {
             }
           />
           <Row
-            title="Feedback you sent"
+            title="Feedback on this call"
             status={!room ? 'none' : s?.feedbackEntries ? 'kept' : 'deleted'}
             detail={
               s?.feedbackEntries
-                ? `${s.feedbackEntries} entry: rating, issue tags, optional comment, duration and number of sentences (no call content)${s.feedbackOnDisk ? ', saved in a file on the server' : ', in server memory'}.`
+                ? `${s.feedbackEntries} entry: rating, issue tags, optional comment, duration and number of sentences (no call content)${s.feedbackOnDisk ? ', saved in a file on the server' : ', in server memory'}.${feedbackKey ? '' : ' It can only be deleted from the phone that sent it.'}`
                 : 'No feedback is stored for this call.'
             }
             action={
-              s?.feedbackEntries ? { label: 'Delete my feedback', run: deleteFeedback } : undefined
+              s?.feedbackEntries && feedbackKey
+                ? { label: 'Delete my feedback', run: deleteFeedback }
+                : undefined
             }
           />
           <Row

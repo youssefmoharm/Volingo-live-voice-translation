@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import fastifyStatic from '@fastify/static';
@@ -9,9 +10,23 @@ import {
   LanguageSchema,
   type ServerMessage,
 } from '@volingo/shared';
-import { fastify, type FastifyServerOptions } from 'fastify';
+import {
+  fastify,
+  type FastifyReply,
+  type FastifyRequest,
+  type FastifyServerOptions,
+} from 'fastify';
 import type { Config } from './config.ts';
 import { loadConfig } from './config.ts';
+import {
+  buildLimits,
+  refusalMessage,
+  translateUnits,
+  UsageLimiter,
+  visitorKey,
+  type LimitName,
+  type Limits,
+} from './limits.ts';
 import { AzureSynthesizer, issueSpeechToken } from './providers/azure.ts';
 import { createTranslator } from './providers/select.ts';
 import { warmConnections } from './providers/http.ts';
@@ -33,13 +48,18 @@ export interface AppDeps {
   transcriber?: Transcriber;
   /** How long a dropped phone keeps its seat before the peer is told it left. */
   rejoinGraceMs?: number;
+  /** Overrides single usage limits, for tests. */
+  limits?: Partial<Limits>;
 }
+
+const sha256 = (s: string) => createHash('sha256').update(s).digest();
 
 // Builds the app without listening, so tests can call it with app.inject().
 export async function buildApp(options: FastifyServerOptions = {}, deps: AppDeps = {}) {
   const config = deps.config ?? loadConfig();
   const app = fastify(options);
-  await app.register(websocket);
+  // The largest real message is a video offer (up to 100,000 characters).
+  await app.register(websocket, { options: { maxPayload: 256 * 1024 } });
 
   const translator =
     deps.translator ??
@@ -62,7 +82,31 @@ export async function buildApp(options: FastifyServerOptions = {}, deps: AppDeps
     app.log.warn('MOCK AI mode: translation and speech are fake (no API keys set).');
 
   const latency = new LatencyLog();
-  const feedback = new FeedbackLog(config.feedbackFile);
+  const feedback = new FeedbackLog(config.feedbackFile, (err) =>
+    app.log.error({ error: String(err) }, 'could not save feedback to file'),
+  );
+  const limiter = new UsageLimiter({ ...buildLimits(config.dailyBudgets), ...deps.limits });
+  const visitorOf = (req: FastifyRequest) =>
+    visitorKey(req.headers, req.socket.remoteAddress ?? 'unknown', config.clientIpHeader);
+
+  /** Counts the request; when over a limit, answers 429 and returns false. */
+  function allow(req: FastifyRequest, reply: FastifyReply, name: LimitName, units = 1): boolean {
+    const d = limiter.take(name, visitorOf(req), units);
+    if (d.ok) return true;
+    app.log.warn({ event: 'limited', limit: name, reason: d.reason }, 'usage limit reached');
+    void reply
+      .code(429)
+      .header('retry-after', String(d.retryAfterSec))
+      .send({ error: refusalMessage(d) });
+    return false;
+  }
+
+  function isAdmin(req: FastifyRequest): boolean {
+    const given = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1];
+    return (
+      !!config.adminToken && !!given && timingSafeEqual(sha256(given), sha256(config.adminToken))
+    );
+  }
   const rooms = new RoomRegistry();
   const pipeline = new TranslationPipeline({
     translator,
@@ -106,10 +150,12 @@ export async function buildApp(options: FastifyServerOptions = {}, deps: AppDeps
   }));
 
   // Short-lived Azure Speech token for in-browser recognition.
-  app.get('/api/speech-token', async (_req, reply) => {
+  app.get('/api/speech-token', async (req, reply) => {
     if (config.mockAi || !config.azureSpeechKey || !config.azureSpeechRegion) {
       return reply.code(503).send({ error: 'Speech recognition is not configured (mock mode).' });
     }
+    if (!allow(req, reply, 'speechToken')) return reply;
+    reply.header('cache-control', 'no-store');
     try {
       const token = await issueSpeechToken(config.azureSpeechKey, config.azureSpeechRegion);
       return { token, region: config.azureSpeechRegion, silenceMs: config.speechSilenceMs };
@@ -119,8 +165,9 @@ export async function buildApp(options: FastifyServerOptions = {}, deps: AppDeps
     }
   });
 
-  app.get('/api/ice-servers', async () => {
+  app.get('/api/ice-servers', async (req, reply) => {
     if (config.meteredDomain && config.meteredApiKey) {
+      if (!allow(req, reply, 'ice')) return reply;
       try {
         return {
           iceServers: await fetchMeteredIceServers(config.meteredDomain, config.meteredApiKey),
@@ -139,6 +186,7 @@ export async function buildApp(options: FastifyServerOptions = {}, deps: AppDeps
     async (req, reply) => {
       if (!/^[a-zA-Z0-9_-]{4,64}$/.test(req.params.id))
         return reply.code(400).send({ error: 'Invalid room id.' });
+      if (!allow(req, reply, 'lookup')) return reply;
       const room = rooms.get(req.params.id);
       // The other person's language: a phone coming back must not be told its own.
       const host = room?.members.find((m) => m.clientId !== req.query.client);
@@ -158,16 +206,13 @@ export async function buildApp(options: FastifyServerOptions = {}, deps: AppDeps
   app.post('/api/feedback', async (req, reply) => {
     const parsed = FeedbackSchema.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: 'Invalid feedback.' });
-    try {
-      await feedback.add(parsed.data);
-    } catch (err) {
-      app.log.error({ error: String(err) }, 'could not save feedback to file');
-    }
+    if (!allow(req, reply, 'feedback')) return reply;
+    const deleteKey = await feedback.add(parsed.data);
     app.log.info(
       { rating: parsed.data.rating, issues: parsed.data.issues },
       'call feedback received',
     );
-    return reply.code(201).send({ ok: true });
+    return reply.code(201).send({ ok: true, deleteKey });
   });
 
   // One sentence outside a call: face-to-face mode (one phone, two people).
@@ -175,6 +220,8 @@ export async function buildApp(options: FastifyServerOptions = {}, deps: AppDeps
   app.post('/api/translate', async (req, reply) => {
     const parsed = TranslateOnceSchema.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: 'Invalid request.' });
+    if (!allow(req, reply, 'translate', translateUnits(parsed.data.text, parsed.data.context)))
+      return reply;
     warm();
     try {
       const out = await translateOnce(
@@ -219,12 +266,22 @@ export async function buildApp(options: FastifyServerOptions = {}, deps: AppDeps
     const audio = req.body;
     if (!q.success || !Buffer.isBuffer(audio) || audio.length < 100)
       return reply.code(400).send({ error: 'Send an audio file with source and target.' });
+    // Checked before the paid transcription, not after it.
+    const from = LanguageSchema.safeParse(q.data.source);
+    const to = LanguageSchema.safeParse(q.data.target);
+    if (!from.success || !to.success || !isSupportedDirection(from.data, to.data))
+      return reply.code(400).send({ error: 'Invalid languages.' });
+    if (!allow(req, reply, 'voiceMessage', Math.ceil(audio.length / (1024 * 1024)))) return reply;
     const mime = String(req.headers['content-type'] ?? 'audio/ogg');
     const t0 = Date.now();
     let transcript: string;
     try {
-      const lang = LanguageSchema.parse(q.data.source);
-      transcript = await transcriber.transcribe(audio, mime, lang, AbortSignal.timeout(30_000));
+      transcript = await transcriber.transcribe(
+        audio,
+        mime,
+        from.data,
+        AbortSignal.timeout(30_000),
+      );
     } catch (err) {
       app.log.error({ error: String(err) }, 'voice message transcription failed');
       return reply.code(502).send({ error: 'Could not transcribe this message.' });
@@ -236,6 +293,8 @@ export async function buildApp(options: FastifyServerOptions = {}, deps: AppDeps
       text: transcript.slice(0, 2000),
     });
     if (!parsed.success) return reply.code(400).send({ error: 'Invalid languages.' });
+    if (!allow(req, reply, 'translate', translateUnits(parsed.data.text, parsed.data.context)))
+      return reply;
     try {
       const out = await translateOnce(
         parsed.data,
@@ -265,6 +324,7 @@ export async function buildApp(options: FastifyServerOptions = {}, deps: AppDeps
   app.get('/api/privacy', async (req, reply) => {
     const q = RoomQuery.safeParse(req.query);
     if (!q.success) return reply.code(400).send({ error: 'Invalid room.' });
+    if (!allow(req, reply, 'lookup')) return reply;
     const r = rooms.get(q.data.room);
     return {
       room: q.data.room,
@@ -278,15 +338,25 @@ export async function buildApp(options: FastifyServerOptions = {}, deps: AppDeps
     };
   });
 
+  // Only the phone that sent the feedback holds its key. It travels in a header,
+  // because addresses end up in the request log.
   app.delete('/api/feedback', async (req, reply) => {
-    const q = RoomQuery.safeParse(req.query);
-    if (!q.success) return reply.code(400).send({ error: 'Invalid room.' });
-    const removed = await feedback.removeRoom(q.data.room);
+    const key = req.headers['x-feedback-key'];
+    if (typeof key !== 'string' || !/^[\w-]{32}$/.test(key))
+      return reply.code(401).send({ error: 'The key from sending this feedback is needed.' });
+    if (!allow(req, reply, 'feedback')) return reply;
+    const removed = await feedback.remove(key);
     app.log.info({ event: 'feedback-deleted', removed }, 'feedback deleted by user');
     return { removed };
   });
 
-  app.get('/api/feedback', async () => ({ summary: feedback.report(), responses: feedback.all() }));
+  // Anyone can see the totals. Comments and room codes are for the owner only.
+  app.get('/api/feedback', async (req, reply) => {
+    if (req.headers.authorization === undefined) return { summary: feedback.report() };
+    if (!allow(req, reply, 'lookup')) return reply;
+    if (!isAdmin(req)) return reply.code(401).send({ error: 'Wrong or missing admin token.' });
+    return { summary: feedback.report(), responses: feedback.all() };
+  });
 
   /** Tells each person where the consented summary stands. */
   function sendSummaryState(r: Room): void {
@@ -303,7 +373,8 @@ export async function buildApp(options: FastifyServerOptions = {}, deps: AppDeps
     }
   }
 
-  app.get('/ws', { websocket: true }, (socket) => {
+  app.get('/ws', { websocket: true }, (socket, req) => {
+    const visitor = visitorOf(req);
     let room: Room | null = null;
     let me: Member | null = null;
 
@@ -311,6 +382,15 @@ export async function buildApp(options: FastifyServerOptions = {}, deps: AppDeps
       send(msg: ServerMessage) {
         if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(msg));
       },
+    };
+
+    /** Like allow(), for a message on this socket: the person sees why nothing happened. */
+    const allowed = (name: LimitName, units = 1): boolean => {
+      const d = limiter.take(name, visitor, units);
+      if (d.ok) return true;
+      app.log.warn({ event: 'limited', limit: name, reason: d.reason }, 'usage limit reached');
+      conn.send({ type: 'error', message: refusalMessage(d) });
+      return false;
     };
 
     socket.on('message', (data) => {
@@ -333,6 +413,7 @@ export async function buildApp(options: FastifyServerOptions = {}, deps: AppDeps
 
       if (msg.type === 'join') {
         if (me) return;
+        if (!allowed('join')) return;
         const r = rooms.getOrCreate(msg.roomId);
         const existing = r.find(msg.clientId);
         if (existing) {
@@ -414,6 +495,7 @@ export async function buildApp(options: FastifyServerOptions = {}, deps: AppDeps
             });
             return;
           }
+          if (!allowed('translate', translateUnits(msg.text, room.history))) return;
           void pipeline
             .handle(me, peer, msg, room)
             .catch((err) => app.log.error({ error: String(err) }, 'pipeline error'));
@@ -438,6 +520,7 @@ export async function buildApp(options: FastifyServerOptions = {}, deps: AppDeps
             conn.send({ type: 'error', message: 'A summary needs both people to agree first.' });
             return;
           }
+          if (!allowed('summary')) return;
           const lines = [...room.transcript];
           const members = [...room.members];
           app.log.info({ event: 'summary', sentences: lines.length }, 'call summary requested');

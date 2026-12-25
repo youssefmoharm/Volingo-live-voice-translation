@@ -1,4 +1,5 @@
 import type { Language } from '@volingo/shared';
+import { throwIfLimited } from './limit-error.ts';
 import * as sdk from 'microsoft-cognitiveservices-speech-sdk';
 
 export interface RecognizedUtterance {
@@ -199,10 +200,25 @@ export interface RecognizerHandlers {
 
 const TICKS_PER_MS = 10_000;
 
-async function fetchToken(): Promise<{ token: string; region: string; silenceMs?: number }> {
+interface SpeechToken {
+  token: string;
+  region: string;
+  silenceMs?: number;
+}
+
+// Tokens last 10 minutes. Face-to-face mode starts a recogniser per sentence,
+// so one token is reused for 8 minutes instead of asking for one every time.
+const REUSE_MS = 8 * 60_000;
+let current: { value: SpeechToken; at: number } | null = null;
+
+async function speechToken(): Promise<SpeechToken> {
+  if (current && Date.now() - current.at < REUSE_MS) return current.value;
+  const at = Date.now();
   const res = await fetch('/api/speech-token');
+  await throwIfLimited(res);
   if (!res.ok) throw new Error('Speech recognition is not available.');
-  return res.json();
+  current = { value: (await res.json()) as SpeechToken, at };
+  return current.value;
 }
 
 /**
@@ -239,7 +255,7 @@ export class Recognizer {
   }
 
   async start(): Promise<void> {
-    const { token, region, silenceMs } = await fetchToken();
+    const { token, region, silenceMs } = await speechToken();
     const config = sdk.SpeechConfig.fromAuthorizationToken(token, region);
     config.speechRecognitionLanguage = this.language;
     config.outputFormat = sdk.OutputFormat.Detailed; // gives a confidence score
@@ -305,15 +321,15 @@ export class Recognizer {
       rec.startContinuousRecognitionAsync(resolve, reject),
     );
 
-    // Tokens last 10 minutes: refresh before they expire.
+    // Checked every minute: a reused token may already be up to 8 minutes old.
     this.tokenTimer = window.setInterval(async () => {
       try {
-        const fresh = await fetchToken();
+        const fresh = await speechToken();
         if (this.recognizer) this.recognizer.authorizationToken = fresh.token;
       } catch {
         /* retried on the next tick */
       }
-    }, 8 * 60_000);
+    }, 60_000);
   }
 
   /**

@@ -34,6 +34,8 @@ services:
         sync: false
       - key: METERED_API_KEY
         sync: false
+      - key: ADMIN_TOKEN
+        sync: false
       - key: SPEECH_SILENCE_MS
         value: '500'
       - key: MIN_ASR_CONFIDENCE
