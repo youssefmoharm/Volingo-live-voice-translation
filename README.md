@@ -142,7 +142,7 @@ flowchart LR
         WS["/ws<br/>rooms · signaling · pipeline"]
         API["REST API<br/>/api/speech-token · /api/ice-servers<br/>/api/metrics · /api/feedback"]
         subgraph P["Translation pipeline (per sentence)"]
-            MT["LLM translation<br/>Groq gpt-oss-120b<br/>→ llama-3.3-70b → Gemini"]
+            MT["LLM translation<br/>Groq gpt-oss-120b<br/>→ gpt-oss-20b → Gemini"]
             REV["Internal reviewer<br/>numbers · names · confidence"]
             TTS["Azure neural TTS<br/>streamed"]
             MT --> REV --> TTS
@@ -269,7 +269,7 @@ If both people speak at once, both sentences are translated and each phone plays
 | Video | WebRTC peer-to-peer | Media goes phone to phone, independent of the AI path |
 | NAT traversal | Google STUN, Metered TURN | TURN is required on many mobile-data networks; credentials are fetched server-side |
 | Speech recognition | Azure Speech SDK **in the browser** (`ar-EG`, `en-US`, `fr-FR`) | Dedicated Egyptian Arabic model, built-in end-of-speech detection and confidence, and no extra server hop |
-| Translation | Groq `openai/gpt-oss-120b` (low reasoning) → Groq `llama-3.3-70b-versatile` on rate limit → Google Gemini `gemini-3.6-flash` | An LLM handles idioms, code-switching, gender and *tu*/*vous*. Groq is fast; the fallbacks keep the call alive under free-tier limits |
+| Translation | Groq `openai/gpt-oss-120b` (low reasoning) → Groq `openai/gpt-oss-20b` on rate limit → Google Gemini `gemini-3.6-flash` | An LLM handles idioms, code-switching, gender and *tu*/*vous*. Groq is fast; the fallbacks keep the call alive under free-tier limits |
 | Voice | Azure neural TTS, streamed | Natural Egyptian, English and French voices matching the speaker's gender |
 | Voice messages | Groq Whisper | Transcribes uploaded or recorded voice notes |
 | Quality | Vitest, ESLint, Prettier, TypeScript strict | Unit, WebSocket and end-to-end smoke tests |
@@ -349,7 +349,7 @@ For a permanent link, use the hosted app or deploy your own (see [Deployment](#1
 | Phone says camera or mic is blocked | Use the `https://` link, not `http://`, and allow permissions in the browser |
 | Call connects on Wi-Fi but not on mobile data | Set `METERED_DOMAIN` and `METERED_API_KEY` so TURN relay is available |
 | Translations look like `[en-US] …` with no voice | The server is in mock mode: check the keys in `.env` and restart |
-| Slow translations during a long demo | Groq free-tier rate limit; the server falls back automatically, or set `GROQ_MODEL=llama-3.3-70b-versatile` |
+| Slow translations during a long demo | Groq free-tier rate limit; the server falls back automatically; for long calls use a paid Groq plan |
 
 ---
 
@@ -363,7 +363,7 @@ All settings are environment variables read **by the server only**. Copy `.env.e
 | `AZURE_SPEECH_REGION` | for real audio | — | Azure region, for example `francecentral` |
 | `GROQ_API_KEY` | for translation | — | Main translator, plus Whisper for voice messages and the call summary |
 | `GROQ_MODEL` | | `openai/gpt-oss-120b` | Main Groq model |
-| `GROQ_FALLBACK_MODEL` | | `llama-3.3-70b-versatile` | Used at once when the main model is rate limited; `none` disables it |
+| `GROQ_FALLBACK_MODEL` | | `openai/gpt-oss-20b` | Used at once when the main model is rate limited; `none` disables it |
 | `GEMINI_API_KEY` | recommended | — | Fallback translator |
 | `GEMINI_MODEL` | | `gemini-3.6-flash` | Gemini model |
 | `GEMINI_THINKING` | | `minimal` | `minimal`, `low`, `medium` or `high` |
@@ -424,7 +424,7 @@ The first two-phone call on 5 December averaged **about 3.4 s**. The improvement
 1. **Warm connections.** Groq, Gemini and Azure TTS share one keep-alive pool (60 s idle) that is re-opened every 25 s during a call, so no sentence pays for a new TLS handshake.
 2. **Shorter end-of-speech pause.** 700 ms → 500 ms → 400 ms (`SPEECH_SILENCE_MS`).
 3. **Faster model.** Groq `openai/gpt-oss-120b` with low reasoning (about 2× the throughput of `llama-3.3-70b-versatile`), validated against the assignment sentences before use.
-4. **Instant fallback on rate limits.** On HTTP 429 the server skips the model for the time Groq asks and moves to `llama-3.3-70b-versatile`, then Gemini, instead of waiting.
+4. **Instant fallback on rate limits.** On HTTP 429 the server skips the model for the time Groq asks and moves to a second Groq model (now `openai/gpt-oss-20b`), then Gemini, instead of waiting.
 5. **Streamed voice.** Azure TTS audio is sent in chunks and played from the first one through MediaSource instead of waiting for the full MP3.
 6. **Recognition in the browser.** The phone streams audio straight to Azure; the server only ever receives text.
 7. **Clock-drift correction.** The speech SDK's audio clock drifts about 1% from real time, which inflated the recognition stage over a long call. The session clock is now corrected for the change in interim-result timing.
