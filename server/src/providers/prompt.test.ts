@@ -79,3 +79,13 @@ test('each Arabic dialect gets its own style, both as target and as source', () 
   const egypt = buildSystemPrompt(base);
   expect(egypt).not.toContain('The speaker talks');
 });
+
+test('clock examples in the prompt convert 24-hour times correctly', () => {
+  const p = buildSystemPrompt({ ...base, source: 'fr-FR', target: 'ar-EG' });
+  const examples = [...p.matchAll(/"(\d+) h (\d+)" -> "(\d+):(\d+)"/g)];
+  expect(examples.length).toBeGreaterThan(0);
+  for (const [, h24, m24, h12, m12] of examples) {
+    expect(Number(h12)).toBe(Number(h24) > 12 ? Number(h24) - 12 : Number(h24));
+    expect(m12).toBe(m24);
+  }
+});

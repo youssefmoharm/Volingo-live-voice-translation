@@ -88,7 +88,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     groqFallbackModel:
       env.GROQ_FALLBACK_MODEL === 'none'
         ? null
-        : (blank(env.GROQ_FALLBACK_MODEL) ?? 'llama-3.3-70b-versatile'),
+        : (blank(env.GROQ_FALLBACK_MODEL) ?? 'openai/gpt-oss-20b'),
     geminiApiKey,
     // Flash (not Flash-Lite) for better Egyptian Arabic, with minimal thinking to keep it fast.
     geminiModel: blank(env.GEMINI_MODEL) ?? 'gemini-3.6-flash',
